@@ -859,7 +859,7 @@ function liveQueue(cols,N){const si=seedInfo(cols[0].t)||{};
         return{name:b.name,avg:Number(b.avg)||null,marks:bx.map((z,f)=>markTxt(z,f)),run:q.run,total:q.total}})}})};
   const j=JSON.stringify(data);if(j===liveLast)return;liveLast=j;liveNext=j;liveSend()}
 function liveSend(){if(liveBusy||!liveNext||typeof google==='undefined'||!google.script)return;const j=liveNext;liveNext=null;liveBusy=true;
-  google.script.run.withSuccessHandler(()=>{liveBusy=false;liveSend()}).withFailureHandler(()=>{liveBusy=false;if(!liveNext)liveNext=j;setTimeout(liveSend,3000)}).pushLive(j)}
+  google.script.run.withSuccessHandler(()=>{liveBusy=false;liveSend()}).withFailureHandler(()=>{liveBusy=false;if(!liveNext)liveNext=j;setTimeout(liveSend,3000)}).pushLive(JSON.stringify(Object.assign(JSON.parse(j),{pin:chPin()})))}
 const shortName=n=>{const w=String(n||'').trim().split(/\s+/);return w.length>1?w[0][0]+'. '+w.slice(1).join(' '):w[0]||''};
 // Save both roll-in sheets with one tap once both are complete.
 function riBothReady(){if(!riOn())return false;const o=riOther(),om=P.matches[o+'|'+RI];if(!om)return false;
@@ -1183,7 +1183,7 @@ function sendMatch(){if(!M||M.sending)return;const n=savedCount();if(!n)return;c
   const run=google.script.run.withSuccessHandler(id=>{mm.sending=false;mm.submitted=id;mm.sent=n;mm.sendErr='';persist();renderSend();renderResults();renderTabs();if(isChamp())loadBoard()})
     .withFailureHandler(e=>{mm.sending=false;mm.sendErr=String(e&&e.message||e);persist();renderSend();renderResults()});
   if(isChamp()){const si=seedInfo(P.team)||{};
-    return run.submitChampionship(JSON.stringify({round:roundName(P.week),team:P.team,night:si.night||'',seed:si.seed||'',week:P.week,rows:b.rows,state:snapshot(),
+    return run.submitChampionship(JSON.stringify({pin:chPin(),round:roundName(P.week),team:P.team,night:si.night||'',seed:si.seed||'',week:P.week,rows:b.rows,state:snapshot(),
       strings:M.strings.filter(x=>x.saved).map(x=>{const h=handicap(x),a=absentCount(x);return{n:M.strings.indexOf(x)+1,lane:x.lane,avgSum:h.ourSum,
         pins:scratch(x)+a*(GHOST_AVG-ABSENT_PENALTY),absent:a,hc:h.ours,adv:adv(),net:teamScore(x),lineup:x.lineup.map(z=>isAbsent(z)?'Absent':z.name)}})}))}
   run.submitMatch(JSON.stringify({team:P.team,opponent:opp(),week:P.week,night:b.night,lanes:b.lanes,rows:b.rows,box:b.box,boxHeaders:b.bh,summary:b.summary,strings:n,state:snapshot()}))}
@@ -1403,7 +1403,7 @@ function rdSend(){const k=RD.cur,F=rdField();$('rdMsg').textContent='Saving…';
       return{n:j+1,lane:'',avgSum:n.sum,pins:n.pins,absent:n.absent,hc:n.hc,adv:n.adv,net:n.net,lineup:s.lineup.map(x=>x===ABS?'Absent':x)}});
     const rows=[];
     google.script.run.withSuccessHandler(()=>{T.strings[k].sent=true;fin()}).withFailureHandler(e=>{errs.push(t+': '+(e&&e.message||e));fin()})
-      .submitChampionship(JSON.stringify({round:'Roll-Offs',team:t,night:si.night||'',seed:si.seed||'',week:RO,strings,rows}))});
+      .submitChampionship(JSON.stringify({pin:chPin(),round:'Roll-Offs',team:t,night:si.night||'',seed:si.seed||'',week:RO,strings,rows}))});
   function fin(){if(--left)return;if(!errs.length)F.forEach(t=>{try{localStorage.removeItem(RD_PHOTO+rdPK(t,k))}catch(e){}});
     if(!errs.length&&k<2)RD.cur=k+1;rdSave();rdRender();
     $('rdMsg').textContent=errs.length?'Not saved: '+errs.join(' · ')+'. Tap Save again.':k<2?`String ${k+1} saved. The scoreboard shows the new standings. Set the string ${k+2} lineups next.`:'String 3 saved. The standings are final; present them when you’re ready.';
