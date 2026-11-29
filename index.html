@@ -860,6 +860,13 @@ function liveQueue(cols,N){const si=seedInfo(cols[0].t)||{};
   const j=JSON.stringify(data);if(j===liveLast)return;liveLast=j;liveNext=j;liveSend()}
 function liveSend(){if(liveBusy||!liveNext||typeof google==='undefined'||!google.script)return;const j=liveNext;liveNext=null;liveBusy=true;
   google.script.run.withSuccessHandler(()=>{liveBusy=false;liveSend()}).withFailureHandler(()=>{liveBusy=false;if(!liveNext)liveNext=j;setTimeout(liveSend,3000)}).pushLive(JSON.stringify(Object.assign(JSON.parse(j),{pin:chPin()})))}
+// Take a roll-in off the TV (old test data, or the lineups/boxes were cleared on this phone).
+function riLocalBoxes(n){return riPair(n).some(t=>{const m=P.matches[t+'|'+RI];return m&&m.strings&&m.strings[0]&&hasBoxes(m.strings[0])})}
+function liveClear(n,after){if(typeof google==='undefined'||!google.script||!n){after&&after('offline');return}liveLast='';liveNext=null;
+  google.script.run.withSuccessHandler(()=>{if(LV)LV[n]=null;after&&after(null)}).withFailureHandler(e=>after&&after(e&&e.message||String(e)))
+    .pushLive(JSON.stringify({night:n,clear:true,teams:[],pin:chPin()}))}
+// After a reset on this phone: if the night has no boxes left here, clear what the TV shows for it.
+function liveResetCheck(n){if(n&&!riLocalBoxes(n))liveClear(n,()=>{if(view==='champ')chDrawBoard()})}
 const shortName=n=>{const w=String(n||'').trim().split(/\s+/);return w.length>1?w[0][0]+'. '+w.slice(1).join(' '):w[0]||''};
 // Save both roll-in sheets with one tap once both are complete.
 function riBothReady(){if(!riOn())return false;const o=riOther(),om=P.matches[o+'|'+RI];if(!om)return false;
@@ -953,6 +960,7 @@ $('cancelBtn').onclick=()=>{const b=$('cancelBtn');
   clearTimeout(cancelArmed);cancelArmed=null;b.classList.remove('armed');b.textContent='Clear string';
   const s=cur();s.boxes=emptyBoxes();s.flags={};s.notes=[];s.src='';editing=null;snaps=[];
   $('setupBox').open=true;say(`String ${M.cur+1} cleared.`);persist();renderAll();
+  if(P.week===RI)liveResetCheck((seedInfo(P.team)||{}).night);
   window.scrollTo({top:0,behavior:'smooth'})};
 $('saveBtn').onclick=()=>{if(riOn()&&riBothReady()&&complete(cur())&&!editing){const o=riOther();saveCurrent();riFocus(o);saveCurrent();return}saveCurrent()};
 function saveCurrent(){const s=cur();if(!complete(s)||editing)return;s.saved=true;s.flags={};s.notes=[];snaps=[];$('setupBox').open=true;
@@ -1426,7 +1434,10 @@ function chLoadBoard(){clearTimeout(chbTimer);if(view!=='champ'||typeof google==
       .withFailureHandler(e=>{$('chBoardMsg').textContent='Couldn’t load the board: '+(e&&e.message||e);fin()}).getChampionshipBoard();
     google.script.run.withSuccessHandler(t=>{try{LV=JSON.parse(t)}catch(e){}fin()}).withFailureHandler(()=>fin()).getLive()}
   chbTimer=setTimeout(()=>{if(view==='champ'&&document.visibilityState==='visible')chLoadBoard()},chTab==='ri'?5000:30000)}
-function chDrawBoard(){if(!L||!L.champ)return;$('chBoard').hidden=false;$('chBoardT').textContent=chTab==='ri'?'Roll-ins · live board':'Roll-offs · standings';
+let chLvFlag=null;
+function chDrawBoard(){if(!L||!L.champ)return;
+  // Show or hide the "clear from the live board" button when the live data for the open roll-in comes or goes.
+  if(chTab==='ri'&&chNight&&$('chRI').innerHTML){const f=!!(LV&&LV[chNight]);if(f!==chLvFlag){chLvFlag=f;chRenderRI()}}$('chBoard').hidden=false;$('chBoardT').textContent=chTab==='ri'?'Roll-ins · live board':'Roll-offs · standings';
   if(!CB){$('chBoardBody').innerHTML='<p class="note">Loading…</p>';return}renderBoard(chTab,$('chBoardBody'))}
 $('chBoardBtn').onclick=chLoadBoard;
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&view==='champ')chLoadBoard()});
@@ -1478,11 +1489,15 @@ function chRenderRI(){const box=$('chRI');
   box.innerHTML=`<div class="controls" style="margin:0 0 8px"><button class="ghost" id="chAll">‹ Both roll-ins</button></div><h2 class="rdtitle">${chNight} roll-in</h2>
     <p class="note">Open each team and set its five bowlers in order. Then start scoring; you’ll flip between the two teams as they bowl.</p>
     ${pair.map(t=>riCard(t)).join('')}
-    <div class="rdfoot"><button class="gold" id="chGo" ${ready?'':'disabled'}>${started?'Back to scoring ›':'Start scoring ›'}</button>${ready?'':'<div class="msg">Set all five bowlers for both teams first.</div>'}</div>`;
+    <div class="rdfoot"><button class="gold" id="chGo" ${ready?'':'disabled'}>${started?'Back to scoring ›':'Start scoring ›'}</button>${ready?'':'<div class="msg">Set all five bowlers for both teams first.</div>'}
+      ${LV&&LV[chNight]&&!started?`<button class="ghost" id="chLvClr">Clear the ${chNight} roll-in from the live board</button><div class="msg" id="chLvMsg">The live board still shows an earlier ${chNight} roll-in that isn’t on this phone.</div>`:''}</div>`;
   $('chAll').onclick=()=>{chNight=null;chRenderRI()};
+  const lc=$('chLvClr');if(lc)lc.onclick=()=>{lc.disabled=true;$('chLvMsg').textContent='Clearing…';const n=chNight;
+    liveClear(n,err=>{if(err){lc.disabled=false;$('chLvMsg').textContent='Not cleared: '+err}else{chRenderRI();chDrawBoard()}})};
   box.querySelectorAll('[data-cho]').forEach(x=>x.onclick=()=>{const t=x.dataset.cho;chOpen=chOpen===t?null:t;chRenderRI()});
   box.querySelectorAll('[data-chl]').forEach(x=>x.onchange=()=>{const[t,i]=x.dataset.chl.split('|'),s=riSheet(t),b=s.lineup[+i],v=x.value;
-    b.name=v;if(v===ABS){b.avg='75';b.orig=null}else if(v){const a=avgFor(v,RI);b.avg=a!=null?String(a):'';b.orig=a}else{b.avg='';b.orig=null}persist();chRenderRI()});
+    b.name=v;if(v===ABS){b.avg='75';b.orig=null}else if(v){const a=avgFor(v,RI);b.avg=a!=null?String(a):'';b.orig=a}else{b.avg='';b.orig=null}persist();chRenderRI();
+    if(LV&&LV[chNight])liveResetCheck(chNight)});
   $('chGo').onclick=()=>{chActive=true;P.team=pair[0];P.week=RI;persist();$('team').value=P.team;afterPick();chFrom=true;show('score')}}
 function riCard(t){const s=riSheet(t),si=seedInfo(t)||{},open=chOpen===t,n=riSet(t),lk=s.saved||hasBoxes(s);
   const sum=s.lineup.reduce((a,b)=>a+(b.name?Number(b.avg)||0:0),0);
