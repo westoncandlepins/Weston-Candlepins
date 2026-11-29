@@ -126,6 +126,8 @@ tr.win td{background:linear-gradient(90deg,#1d5a3e,var(--panel))}
 .lgt tr.startrow td{height:auto;background:transparent;border:0;padding:.3vh 0}.lgt tr.startrow td.sdesc{text-align:left;font:500 1.8vh/1 var(--body);color:var(--muted);padding-left:.4vw}
 .lgt tr.startrow td.nm{color:var(--muted)}.cmpct .lgt tr.startrow td{padding:.05vh 0}.cmpct .lgt tr.startrow td.sdesc{font-size:1.35vh}.cmpct .lgt tr.startrow td.tt{font-size:1.9vh}
 
+.autoback{position:fixed;top:2vh;left:2vw;z-index:50;padding:1vh 1.4vw;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(8,20,40,.75);color:#fff;font:700 max(14px,1.8vh) var(--body);opacity:0;transition:opacity .3s;cursor:pointer}
+.autoback.on{opacity:.9}
 /* Roll-offs LIVE */
 .ro-live td{padding:1.1vh 1vw;font-size:4.2vh}.ro-live td.pts{font-size:4.8vh}.ro-live th{font-size:1.9vh}
 .ro-live th small{display:block;font:500 1.5vh/1.2 var(--body);letter-spacing:.06em;text-transform:none;color:var(--gold);margin-top:.4vh}
@@ -498,6 +500,11 @@ function autoPick(){if(autoAsk)return;autoAsk=true;
     if(want!==st.screen){st.screen=want;renderTV()}})
   .finally(()=>{autoAsk=false})}
 if(AUTO){document.body.classList.add('auto');$('gear').hidden=true;$('ctl').hidden=true;
+  // Opened on its own (not inside the app's Live Leaderboard tab): a quiet way back to the app, hidden until the mouse moves or the screen is tapped.
+  if(window.top===window){const bk=document.createElement('button');bk.className='autoback';bk.textContent='‹ Back to the app';
+    bk.onclick=()=>{if(history.length>1)history.back();else location.href='index.html'};document.body.appendChild(bk);let hideT=null;
+    const wake=()=>{bk.classList.add('on');clearTimeout(hideT);hideT=setTimeout(()=>bk.classList.remove('on'),4000)};
+    ['mousemove','touchstart','keydown'].forEach(ev=>document.addEventListener(ev,wake,{passive:true}));wake()}
   // Keep this window's screen to itself: the control panel in another tab doesn't steer it.
   try{bc&&bc.close()}catch(e){}bc=null;st.screen='title';
   const tick=()=>{autoPick();autoTimer=setTimeout(tick,6000)};tick();

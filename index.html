@@ -217,6 +217,11 @@ tr.team.cut td{border-bottom:2px dashed var(--gold)}
 .lbwrap{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#0b1a33;border:1px solid var(--line)}
 .lbwrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .lbwrap:fullscreen,.lbwrap:-webkit-full-screen{border-radius:0;border:0;aspect-ratio:auto}
+.lbwrap.lbmax{position:fixed;inset:0;z-index:1000;border-radius:0;border:0;aspect-ratio:auto;width:100vw;height:100dvh}body.lbmaxed{overflow:hidden}
+.lbexit{display:none;position:absolute;top:10px;right:10px;z-index:2;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(8,20,40,.7);color:#fff;font:700 14px var(--body);opacity:.55}
+.lbexit:hover,.lbexit:focus{opacity:1}.lbwrap:fullscreen .lbexit,.lbwrap:-webkit-full-screen .lbexit,.lbwrap.lbmax .lbexit{display:block}
+.lvstate{font:700 13px var(--body);color:var(--muted);text-align:center}.lvstate.on{color:#c0392b}
+.ghost.danger.armed{background:#c0392b;color:#fff;border-color:#c0392b}
 .lbbar{display:flex;gap:8px;margin:10px 0}.lbbar>*{flex:1;text-align:center}.lblink{display:inline-flex;align-items:center;justify-content:center;padding:10px;border-radius:10px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700}
 .rdsteps{display:flex;gap:6px;list-style:none;padding:0;margin:6px 0 8px}.rdsteps li{flex:1;display:flex;align-items:center;gap:6px;padding:7px 8px;border-radius:10px;border:1px solid var(--line);font:600 12.5px var(--body);color:var(--muted)}
 .rdsteps li b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--line);color:var(--ink);font-size:11px;flex:none}
@@ -446,7 +451,7 @@ header .nav{gap:8px!important}
     <div class="pinbtns"><button type="button" class="ghost" id="pinCancel">Cancel</button><button type="submit" class="gold" id="pinOk">Open scoring</button></div></form>
 </dialog>
 <main class="wrap" id="viewLive" hidden>
-  <div class="lbwrap" id="lbWrap"><iframe id="lbFrame" title="Live leaderboard" allow="fullscreen" allowfullscreen></iframe></div>
+  <div class="lbwrap" id="lbWrap"><iframe id="lbFrame" title="Live leaderboard" allow="fullscreen" allowfullscreen></iframe><button class="lbexit" id="lbExit" aria-label="Exit full screen">✕ Exit</button></div>
   <div class="lbbar"><button class="gold" id="lbFull">Full screen</button><a class="ghost lblink" id="lbOpen" target="_blank" rel="noopener">Open in its own window</a></div>
   <p class="note" id="lbNote">The leaderboard follows the night by itself: the roll-ins box by box while they’re bowled, then the roll-off standings with each string’s starting pins, then the final reveal. For the TV, plug a computer in by HDMI, open this tab and press Full screen (or F).</p>
 </main>
@@ -808,7 +813,7 @@ function renderDual(){const box=$('riDual');$('cards').hidden=riOn();if(!riOn())
   const t0=champMatch(P.team,RI),cols=[t0.home,t0.away].sort((a,b)=>(seedInfo(a)||{}).seed-(seedInfo(b)||{}).seed).map(riCol);
   const ready=cols.every(c=>!c.none&&!c.issue),N=ready?Math.min(...cols.map(c=>riDone(c.s))):0;
   if(ready)cols.forEach(c=>c.at=Math.round(riThrough(c,N)));
-  if(ready)liveQueue(cols,N);
+  if(ready&&riLiveOn((seedInfo(cols[0].t)||{}).night))liveQueue(cols,N);
   box.innerHTML=cols.map(c=>{const on=c.t===P.team;
     if(c.none||c.issue)return`<div class="rit ${on?'on':''}" data-rit="${esc(c.t)}"><div class="rih"><b>${esc(c.t)}</b><span>${c.none?'Not started':'Set the lineup'}</span></div><button class="ghost rigo" data-rilu="${esc(c.t)}">Set ${esc(c.t)}’s lineup</button></div>`;
     const rows=c.s.lineup.map((b,p)=>{if(isAbsent(b))return`<tr class="abs"><th>Absent</th><td colspan="10">75 avg, −7</td><td>68</td></tr>`;
@@ -860,6 +865,9 @@ function liveQueue(cols,N){const si=seedInfo(cols[0].t)||{};
   const j=JSON.stringify(data);if(j===liveLast)return;liveLast=j;liveNext=j;liveSend()}
 function liveSend(){if(liveBusy||!liveNext||typeof google==='undefined'||!google.script)return;const j=liveNext;liveNext=null;liveBusy=true;
   google.script.run.withSuccessHandler(()=>{liveBusy=false;liveSend()}).withFailureHandler(()=>{liveBusy=false;if(!liveNext)liveNext=j;setTimeout(liveSend,3000)}).pushLive(JSON.stringify(Object.assign(JSON.parse(j),{pin:chPin()})))}
+// A roll-in is on the live board only between Start scoring and Stop scoring (or Reset).
+const riLiveOn=n=>!!(n&&P.riLive&&P.riLive[n]);
+function riSetLive(n,on){P.riLive=Object.assign({},P.riLive,{[n]:!!on});persist()}
 // Take a roll-in off the TV (old test data, or the lineups/boxes were cleared on this phone).
 function riLocalBoxes(n){return riPair(n).some(t=>{const m=P.matches[t+'|'+RI];return m&&m.strings&&m.strings[0]&&hasBoxes(m.strings[0])})}
 function liveClear(n,after){if(typeof google==='undefined'||!google.script||!n){after&&after('offline');return}liveLast='';liveNext=null;
@@ -1251,7 +1259,7 @@ function renderBoard(mode,box){mode=mode||(P.week===RI?'ri':'ro');box=box||$('cb
         return`<h4>${esc(n)} roll-in <span class="livetag">● Live</span></h4><div class="scroll"><table class="res cbt"><thead><tr><th>Team</th><th>Hdcp</th><th>Adv</th><th>Start</th><th>Pins</th><th>Total</th></tr></thead><tbody>${[a,b].map(t=>
           `<tr class="${(t===a?d:-d)>0?'win':''}"><td class="nm">${esc(t.team)} ${tag(t.team)}</td><td>${t.hc?'+'+t.hc:0}</td><td>${t.adv?'+'+t.adv:0}</td><td>${t.hc+t.adv}</td><td>${t.at-t.hc-t.adv}</td><td><b>${t.at}</b></td></tr>`).join('')}</tbody></table></div>
           <p class="note"><b>${d===0?'All square':`${esc(d>0?a.team:b.team)} by ${Math.abs(d)}`}</b> · ${where}</p>`}
-      if(!got.length)return`<h4>${esc(n)} roll-in</h4><p class="note">${pair.map(esc).join(' vs ')} · not started yet. It shows here as soon as the scorer enters the first box.</p>`;
+      if(!got.length)return`<h4>${esc(n)} roll-in</h4><p class="note">${pair.map(esc).join(' vs ')} · not started yet. It shows here once the scorer taps Start scoring.</p>`;
       return`<h4>${esc(n)} roll-in</h4><div class="scroll"><table class="res cbt"><thead><tr><th>Team</th><th>Lineup avg</th><th>Pins</th><th>Hdcp</th><th>Adv</th><th>Net</th></tr></thead><tbody>${pair.map(t=>{const r=got.find(x=>x.team===t);
         return`<tr class="${win===t?'win':''}"><td class="nm">${esc(t)} ${tag(t)}${win===t?'<small><b>Advances</b></small>':''}</td>${r?`<td>${fmt(r.avgSum)}</td><td>${r.pins}</td><td>${r.hc2}</td><td>${r.adv?'+'+r.adv:''}</td><td><b>${r.net2}</b>${r.off?`<small class="warn">sheet ${r.net}</small>`:''}</td>`:'<td colspan="5" class="wait" style="text-align:left">Not in yet</td>'}</tr>`}).join('')}</tbody></table></div>${done&&!win?'<p class="note warn">Tied on net. Check the tiebreak with the commissioner.</p>':''}`}).join('')+
       '<p class="note">Net = pins + handicap + advantage. Handicap is 85% of the gap between the two lineup averages.</p>';
@@ -1320,7 +1328,8 @@ function rdRender(){if(!L||!L.champ){$('rdBody').innerHTML='<p class="note">The 
       <button class="gold" id="rdSend" ${scored&&lineOk&&!rdBusy?'':'disabled'}>Save string ${k+1} to the scoreboard</button>`}
       <div class="msg" id="rdMsg"></div></div>
     ${allSent?rdPresent():''}
-    ${rdStandings()}`;
+    ${rdStandings()}
+    <div class="rdfoot"><button class="ghost danger" id="rdReset">Reset the roll-offs (lineups, scores, reveal)</button></div>`;
   rdWire()}
 // Lineups saved to the scoreboard: the server keeps the whole desk (lineups per string, current string, reveal step)
 // so the TV can show handicap, advantage and starting pins before any pins are in.
@@ -1383,7 +1392,15 @@ function rdWire(){const b=$('rdBody'),k=RD.cur;
   b.querySelectorAll('[data-rdf]').forEach(x=>x.onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const t=x.dataset.rdf;
     try{rdSetPhoto(t,k,await shrink(f));rdTeam(t).strings[k].read=false;rdSave();rdRender();rdReadOne(t,k)}catch(err){$('rdMsg').textContent=err.message}});
   const rb=$('rdRead');if(rb)rb.onclick=rdReadAll;const sb=$('rdSend');if(sb)sb.onclick=rdSend;const pl=$('rdPushL');if(pl)pl.onclick=rdPushLineups;
-  const rn=$('rdRevNext');if(rn)rn.onclick=()=>rdReveal(1);const rv=$('rdRevBack');if(rv)rv.onclick=()=>rdReveal(-1)}
+  const rn=$('rdRevNext');if(rn)rn.onclick=()=>rdReveal(1);
+  const rr=$('rdReset');if(rr)rr.onclick=()=>{if(!rr.classList.contains('armed')){rr.classList.add('armed');rr.textContent='Tap again: clears all six lineups, every string and the leaderboard';
+      setTimeout(()=>{if(rr.isConnected){rr.classList.remove('armed');rr.textContent='Reset the roll-offs (lineups, scores, reveal)'}},5000);return}
+    rr.disabled=true;$('rdMsg').textContent='Resetting…';
+    rdField().forEach(t=>[0,1,2].forEach(k=>{try{localStorage.removeItem(RD_PHOTO+rdPK(t,k))}catch(e){}delete rdPhotos[rdPK(t,k)]}));
+    const keepW=RD.winners;RD={cur:0,winners:keepW,teams:{},reveal:0};rdSave();
+    google.script.run.withSuccessHandler(()=>{rdRender();chLoadBoard();$('rdMsg').textContent='Roll-offs reset. The leaderboard is clear.'})
+      .withFailureHandler(e=>{rdRender();$('rdMsg').textContent='Reset on this phone, but the leaderboard didn’t clear: '+(e&&e.message||e)})
+      .resetChampionship(JSON.stringify({round:'Roll-Offs',teams:rdField(),pin:chPin()}))};const rv=$('rdRevBack');if(rv)rv.onclick=()=>rdReveal(-1)}
 // Each picture is read as soon as it's taken; its columns are matched to that team's lineup by name, then by order.
 // "Read the pictures again" re-reads every picture taken for this string.
 let rdReading=0;
@@ -1466,8 +1483,13 @@ function lbShow(on){const f=$('lbFrame');
   const onGoogle=/script\.google|googleusercontent/.test(location.host);
   if(onGoogle){$('lbNote').textContent='Open the app from its GitHub Pages link to see the Live Leaderboard here.';return}
   if(!f.getAttribute('src'))f.src=LB_PAGE;$('lbOpen').href=LB_PAGE}
+// Full screen: the real thing where the browser allows it (computers, Android); on iPhone the board fills the page instead.
+// Either way the ✕ Exit button (or Esc) brings you back to the app.
+function lbMax(on){$('lbWrap').classList.toggle('lbmax',on);document.body.classList.toggle('lbmaxed',on)}
 $('lbFull').onclick=()=>{const w=$('lbWrap'),rf=w.requestFullscreen||w.webkitRequestFullscreen;
-  if(rf)Promise.resolve(rf.call(w)).catch(()=>window.open(LB_PAGE,'_blank'));else window.open(LB_PAGE,'_blank')};
+  if(rf)Promise.resolve(rf.call(w)).catch(()=>lbMax(true));else lbMax(true)};
+$('lbExit').onclick=()=>{if(document.fullscreenElement||document.webkitFullscreenElement)(document.exitFullscreen||document.webkitExitFullscreen).call(document);lbMax(false)};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')lbMax(false)});
 function chRender(){if(chLocked()){show('live');return}document.querySelectorAll('[data-ch]').forEach(b=>b.classList.toggle('on',b.dataset.ch===chTab));
   if(L&&L.champ&&L.champ.date){chDrawBoard();chLoadBoard()}
   $('chRI').hidden=chTab!=='ri';$('chRO').hidden=chTab!=='ro';
@@ -1489,16 +1511,32 @@ function chRenderRI(){const box=$('chRI');
   box.innerHTML=`<div class="controls" style="margin:0 0 8px"><button class="ghost" id="chAll">‹ Both roll-ins</button></div><h2 class="rdtitle">${chNight} roll-in</h2>
     <p class="note">Open each team and set its five bowlers in order. Then start scoring; you’ll flip between the two teams as they bowl.</p>
     ${pair.map(t=>riCard(t)).join('')}
-    <div class="rdfoot"><button class="gold" id="chGo" ${ready?'':'disabled'}>${started?'Back to scoring ›':'Start scoring ›'}</button>${ready?'':'<div class="msg">Set all five bowlers for both teams first.</div>'}
-      ${LV&&LV[chNight]&&!started?`<button class="ghost" id="chLvClr">Clear the ${chNight} roll-in from the live board</button><div class="msg" id="chLvMsg">The live board still shows an earlier ${chNight} roll-in that isn’t on this phone.</div>`:''}</div>`;
+    <div class="rdfoot">
+      <div class="lvstate ${riLiveOn(chNight)?'on':''}">${riLiveOn(chNight)?'● On the live leaderboard':'Not on the live leaderboard'}</div>
+      <button class="gold" id="chGo" ${ready?'':'disabled'}>${riLiveOn(chNight)?'Back to scoring ›':started?'Resume scoring ›':'Start scoring ›'}</button>${ready?'':'<div class="msg">Set all five bowlers for both teams first.</div>'}
+      ${riLiveOn(chNight)?`<button class="ghost" id="chStop">Stop scoring (take it off the leaderboard)</button>`:''}
+      ${started||pair.some(t=>riSet(t))||riSheet(pair[0]).saved||riSheet(pair[1]).saved?`<button class="ghost danger" id="chReset">Reset this roll-in (lineups and scores)</button>`:''}
+      ${LV&&LV[chNight]&&!riLiveOn(chNight)?`<button class="ghost" id="chLvClr">Clear the ${chNight} roll-in from the live board</button>`:''}
+      <div class="msg" id="chLvMsg">${LV&&LV[chNight]&&!riLiveOn(chNight)?`The live board still shows a ${chNight} roll-in. Clear it, or tap Start scoring to put this one up.`:''}</div></div>`;
   $('chAll').onclick=()=>{chNight=null;chRenderRI()};
   const lc=$('chLvClr');if(lc)lc.onclick=()=>{lc.disabled=true;$('chLvMsg').textContent='Clearing…';const n=chNight;
     liveClear(n,err=>{if(err){lc.disabled=false;$('chLvMsg').textContent='Not cleared: '+err}else{chRenderRI();chDrawBoard()}})};
   box.querySelectorAll('[data-cho]').forEach(x=>x.onclick=()=>{const t=x.dataset.cho;chOpen=chOpen===t?null:t;chRenderRI()});
   box.querySelectorAll('[data-chl]').forEach(x=>x.onchange=()=>{const[t,i]=x.dataset.chl.split('|'),s=riSheet(t),b=s.lineup[+i],v=x.value;
     b.name=v;if(v===ABS){b.avg='75';b.orig=null}else if(v){const a=avgFor(v,RI);b.avg=a!=null?String(a):'';b.orig=a}else{b.avg='';b.orig=null}persist();chRenderRI();
-    if(LV&&LV[chNight])liveResetCheck(chNight)});
-  $('chGo').onclick=()=>{chActive=true;P.team=pair[0];P.week=RI;persist();$('team').value=P.team;afterPick();chFrom=true;show('score')}}
+    if(LV&&LV[chNight]&&!riLiveOn(chNight))liveResetCheck(chNight)});
+  $('chGo').onclick=()=>{riSetLive(chNight,true);liveLast='';chActive=true;P.team=pair[0];P.week=RI;persist();$('team').value=P.team;afterPick();chFrom=true;show('score')};
+  const sp=$('chStop');if(sp)sp.onclick=()=>{const n=chNight;riSetLive(n,false);$('chLvMsg').textContent='Taking it off the leaderboard…';
+    liveClear(n,err=>{chRenderRI();chDrawBoard();if(err)$('chLvMsg').textContent='The leaderboard didn’t clear: '+err+'. Tap Clear below.'})};
+  const rs=$('chReset');if(rs)rs.onclick=()=>{if(!rs.classList.contains('armed')){rs.classList.add('armed');rs.textContent='Tap again: clears both lineups, every box and any saved roll-in scores';
+      setTimeout(()=>{if(rs.isConnected){rs.classList.remove('armed');rs.textContent='Reset this roll-in (lineups and scores)'}},5000);return}
+    const n=chNight;rs.disabled=true;$('chLvMsg').textContent='Resetting…';
+    pair.forEach(t=>{const m=P.matches[t+'|'+RI];if(m){m.strings=[newString()];m.cur=0}});riSetLive(n,false);persist();
+    let left=2;const errs=[];const fin=e=>{if(e)errs.push(e);if(--left)return;chRenderRI();chDrawBoard();chLoadBoard();
+      $('chLvMsg').textContent=errs.length?'Reset on this phone, but: '+errs.join(' · '):`${n} roll-in reset. Set the lineups and start again.`};
+    liveClear(n,fin);
+    google.script.run.withSuccessHandler(()=>fin(null)).withFailureHandler(e=>fin(e&&e.message||String(e)))
+      .resetChampionship(JSON.stringify({round:'Roll-In',teams:pair,pin:chPin()}))}}
 function riCard(t){const s=riSheet(t),si=seedInfo(t)||{},open=chOpen===t,n=riSet(t),lk=s.saved||hasBoxes(s);
   const sum=s.lineup.reduce((a,b)=>a+(b.name?Number(b.avg)||0:0),0);
   const head=`<button class="chhead" data-cho="${esc(t)}" aria-expanded="${open}"><span class="chn">${esc(t)}</span><span class="tag2">${ordinal(si.seed||0)} seed${advFor(t,RI)?' · +5':''}</span>
