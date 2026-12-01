@@ -217,6 +217,7 @@ tr.team.cut td{border-bottom:2px dashed var(--gold)}
 .lbwrap{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#0b1a33;border:1px solid var(--line)}
 .lbwrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .lbwrap:fullscreen,.lbwrap:-webkit-full-screen{border-radius:0;border:0;aspect-ratio:auto}
+@media (orientation:portrait) and (max-width:759px){.lbwrap{aspect-ratio:auto;height:calc(100dvh - 210px);min-height:420px}}
 .lbwrap.lbmax{position:fixed;inset:0;z-index:1000;border-radius:0;border:0;aspect-ratio:auto;width:100vw;height:100dvh}body.lbmaxed{overflow:hidden}
 .lbexit{display:none;position:absolute;top:10px;right:10px;z-index:2;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(8,20,40,.7);color:#fff;font:700 14px var(--body);opacity:.55}
 .lbexit:hover,.lbexit:focus{opacity:1}.lbwrap:fullscreen .lbexit,.lbwrap:-webkit-full-screen .lbexit,.lbwrap.lbmax .lbexit{display:block}
@@ -1485,7 +1486,9 @@ function lbShow(on){const f=$('lbFrame');
   if(!f.getAttribute('src'))f.src=LB_PAGE;$('lbOpen').href=LB_PAGE}
 // Full screen: the real thing where the browser allows it (computers, Android); on iPhone the board fills the page instead.
 // Either way the ✕ Exit button (or Esc) brings you back to the app.
-function lbMax(on){$('lbWrap').classList.toggle('lbmax',on);document.body.classList.toggle('lbmaxed',on)}
+function lbMax(on){$('lbWrap').classList.toggle('lbmax',on);document.body.classList.toggle('lbmaxed',on);lbFit()}
+function lbFit(){}   // upright phones get the board's own portrait layout (no turning sideways)
+addEventListener('resize',lbFit);document.addEventListener('fullscreenchange',lbFit);document.addEventListener('webkitfullscreenchange',lbFit);
 $('lbFull').onclick=()=>{const w=$('lbWrap'),rf=w.requestFullscreen||w.webkitRequestFullscreen;
   if(rf)Promise.resolve(rf.call(w)).catch(()=>lbMax(true));else lbMax(true)};
 $('lbExit').onclick=()=>{if(document.fullscreenElement||document.webkitFullscreenElement)(document.exitFullscreen||document.webkitExitFullscreen).call(document);lbMax(false)};

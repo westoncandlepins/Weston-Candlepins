@@ -128,6 +128,35 @@ tr.win td{background:linear-gradient(90deg,#1d5a3e,var(--panel))}
 
 .autoback{position:fixed;top:2vh;left:2vw;z-index:50;padding:1vh 1.4vw;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(8,20,40,.75);color:#fff;font:700 max(14px,1.8vh) var(--body);opacity:0;transition:opacity .3s;cursor:pointer}
 .autoback.on{opacity:.9}
+/* Phone, upright (automatic mode) */
+body.mob{overflow:auto;height:auto;min-height:100%}body.mob #tv{display:none}
+#mob{padding:14px 12px 28px;max-width:560px;margin:0 auto;font:15px/1.35 var(--body);color:var(--ink)}
+.mtop{border-bottom:2px solid var(--gold);padding:4px 2px 10px;margin-bottom:12px}.mclub{font:700 11px var(--display);letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
+.mtop h1{margin:2px 0 0;font:800 30px/1 var(--display);text-transform:uppercase;letter-spacing:.02em}.mdate{font:600 13px var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.mcard{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 14px}
+.mhead{display:flex;align-items:center;justify-content:space-between;font:800 20px var(--display);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px}
+.mlive{font:700 12px var(--body);font-style:normal;color:#fff;background:#c0392b;border-radius:999px;padding:3px 9px}.mfinal{font:700 12px var(--body);font-style:normal;color:#0b1a2e;background:var(--gold);border-radius:999px;padding:3px 9px}
+.msubh{font:600 13px var(--body);color:var(--gold);margin:-4px 0 8px}
+.mteam{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--panel);border-radius:10px;padding:10px;margin-bottom:6px;border:1px solid var(--line)}
+.mteam.win{background:linear-gradient(90deg,#1d5a3e,var(--panel));border-color:#2f8f5b}
+.mtn b{display:block;font:800 22px/1 var(--display);text-transform:uppercase}.mtag{display:inline-block;font:700 10.5px var(--body);color:var(--muted);background:var(--line);border-radius:6px;padding:2px 6px;margin:4px 4px 0 0;text-transform:uppercase;letter-spacing:.04em}.mtag.adv{background:var(--gold);color:#0b1a2e}
+.mnums{display:flex;gap:10px;text-align:center}.mnums span{font:700 17px/1 var(--display)}.mnums small{display:block;font:600 9.5px var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}
+.mnums .mtot{font-size:28px;color:var(--gold);min-width:42px}
+.mlead{text-align:center;padding:8px 4px 4px}.mlead b{display:block;font:800 24px var(--display);text-transform:uppercase;color:var(--gold)}.mlead span{display:block;font-size:13.5px;color:var(--muted);margin-top:2px}.mlead span b{display:inline;font:700 13.5px var(--body);color:var(--ink);text-transform:none}
+.mgrid{margin-top:8px;background:var(--panel);border-radius:10px;border:1px solid var(--line)}.mgrid summary{padding:9px 10px;font:600 13.5px var(--body);cursor:pointer}
+.mgrid table{width:100%;border-collapse:collapse;table-layout:fixed;font:600 12px var(--display)}.mgrid th{color:var(--muted);font-weight:600;padding:2px 0}
+.mgrid td{border-top:1px solid var(--line);text-align:center;padding:5px 0}.mgrid td.mnm{text-align:left;padding-left:6px;width:22%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 12px var(--body)}
+.mgrid th:first-child{width:22%}.mgrid td.mtt{color:var(--gold)}.mgrid tr.cur td{background:#1d3a60}.mgrid td.now{outline:2px solid var(--gold);outline-offset:-2px}
+.mro{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:6px}.mro.lead{background:linear-gradient(90deg,#2a4870,var(--panel));border-color:var(--gold)}
+.mro.hid{color:var(--muted);font:800 18px var(--display)}.mrk{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--line);font:800 15px var(--display)}
+.mrt{flex:1;min-width:0}.mrt>b{font:800 21px/1 var(--display);text-transform:uppercase;margin-right:4px}
+.mstr{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:12.5px;color:var(--muted)}.mstr b{color:var(--ink);font:700 15px var(--display)}.mstr small{font-size:10.5px}.mstr .mst b{color:var(--gold)}.mstr .dim{opacity:.6}
+.mrs{text-align:right;flex:none}.mrs small{display:block;font:600 10px var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}.mrs b{display:block;font:800 28px/1 var(--display);color:var(--gold)}
+.mnote{font-size:12px;color:var(--muted);margin:8px 2px 0}.mwaitp{color:var(--muted);margin:4px 2px}
+.mchamp{text-align:center;padding:28px 14px}.mey{font:700 12px var(--display);letter-spacing:.25em;text-transform:uppercase;color:var(--gold)}.mbig{font:800 44px/1 var(--display);text-transform:uppercase;margin:10px 0}.msub{color:var(--muted)}
+.mfoot{text-align:center;font-size:12px;color:var(--muted);margin-top:6px}
+body.mob .autoback{top:auto;bottom:14px;left:50%;transform:translateX(-50%);padding:8px 16px;font-size:14px}body.mob .autoback.on{opacity:.92}body.mob #mob{padding-bottom:70px}
+
 /* Roll-offs LIVE */
 .ro-live td{padding:1.1vh 1vw;font-size:4.2vh}.ro-live td.pts{font-size:4.8vh}.ro-live th{font-size:1.9vh}
 .ro-live th small{display:block;font:500 1.5vh/1.2 var(--body);letter-spacing:.06em;text-transform:none;color:var(--gold);margin-top:.4vh}
@@ -184,6 +213,7 @@ body.idle .gear{opacity:0}
 </head>
 <body>
 <div id="tv"></div>
+<div id="mob" hidden></div>
 <canvas id="confetti"></canvas>
 <button class="gear" id="gear" title="Scorekeeper controls (E)">⚙</button>
 
@@ -486,6 +516,48 @@ function roRender(first){if(first){roSig='';roPoll()}const tv=$('tv'),M=roModel(
   if(M.through===3&&rv===0)tv.querySelector('.stage').innerHTML=`<div class="title"><div class="eyebrow">2026 Team Championship</div><div class="big">Final<br>Standings</div><div class="sub">All three strings are in</div></div>`}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&st.screen==='roLive')roPoll()});
 
+/* ---------- phone held upright: its own stacked layout (automatic mode only) ----------
+   Same data as the TV screens, laid out top to bottom in normal-size type so it reads on a phone without turning it. */
+const mobOn=()=>location.hash==='#auto'&&innerHeight>innerWidth&&innerWidth<760;
+let mobLast={roOn:false,lv:null},mobSig='';
+function mobLayout(){const on=mobOn();document.body.classList.toggle('mob',on);$('mob').hidden=!on;$('tv').hidden=on;return on}
+function mobMatch(n,m){
+  if(!m)return`<section class="mcard"><div class="mhead"><span>${n} roll-in</span></div><p class="mwaitp">Not started yet. It shows here once the scorer taps Start scoring.</p></section>`;
+  const[a,b]=m.teams,fin=m.done,va=fin?a.net:a.at,vb=fin?b.net:b.at,d=va-vb;
+  const lead=d===0?(fin?'Tied':'All square'):`${esc(d>0?a.team:b.team)} ${fin?'wins by':'+'} ${Math.abs(d)}`;
+  const nm=(t,p)=>{const x=t.bowlers[p];return!x?'':x.absent?'Absent':x.name};
+  const status=fin?'Final net pins':m.N?`Through ${esc(nm(a,m.thru.p-1))} &amp; ${esc(nm(b,m.thru.p-1))} · box ${m.thru.f}`:'Starting line: handicap + advantage';
+  const row=(t,v,win)=>`<div class="mteam ${win?'win':''}"><div class="mtn"><b>${esc(t.team)}</b><span class="mtag">${ORD[(t.seed||1)-1]} seed</span></div>
+    <div class="mnums"><span><small>Hdcp</small>${t.hc?'+'+t.hc:0}</span><span><small>Adv</small>${t.adv?'+'+t.adv:0}</span><span><small>Pins</small>${t.pins}</span><span class="mtot"><small>${fin?'Net':'Total'}</small>${v??0}</span></div></div>`;
+  const grid=t=>`<details class="mgrid" ${t.next?'open':''}><summary>${esc(t.team)} scorecard${t.next?` · up: <b>${esc(nm(t,t.next.p))}</b>, box ${t.next.f+1}`:t.saved||fin?' · done':''}</summary>
+    <table><thead><tr><th></th>${[1,2,3,4,5,6,7,8,9,10].map(i=>`<th>${i}</th>`).join('')}<th>Tot</th></tr></thead><tbody>${t.bowlers.map((bw,p)=>`<tr class="${t.next&&t.next.p===p?'cur':''}"><td class="mnm">${esc(bw.absent?'Absent':bw.name.split(/\s+/).slice(-1)[0])}</td>${(bw.marks||[]).map((mk,f)=>`<td class="${t.next&&t.next.p===p&&t.next.f===f?'now':''}">${esc(mk)}</td>`).join('')}<td class="mtt">${bw.total||''}</td></tr>`).join('')}</tbody></table></details>`;
+  return`<section class="mcard"><div class="mhead"><span>${n} roll-in</span>${fin?'<i class="mfinal">Final</i>':'<i class="mlive">● Live</i>'}</div>
+    ${row(a,va,fin&&d>0)}${row(b,vb,fin&&d<0)}
+    <div class="mlead"><b>${lead}</b><span>${status}</span>${!fin&&(a.next||b.next)?`<span>Bowling now: <b>${esc(a.next?nm(a,a.next.p):'—')}</b> &amp; <b>${esc(b.next?nm(b,b.next.p):'—')}</b></span>`:''}</div>
+    ${grid(a)}${grid(b)}</section>`}
+function mobRO(){const M=roModel(),n=M.rows.length,rv=M.reveal,P=M.pending;
+  if(rv>=7&&M.rows[0]){const c=M.rows[0];startConfetti();
+    return`<section class="mcard mchamp"><div class="mey">2026 Team Champions</div><div class="mbig">Team ${esc(c.team)}</div><div class="msub">${ptsF(c.pts)} points · ${c.netSum} total net pins</div></section>`}
+  if(M.through===3&&rv===0)return`<section class="mcard mchamp"><div class="mey">2026 Team Championship</div><div class="mbig">Final Standings</div><div class="msub">All three strings are in. The reveal is coming up.</div></section>`;
+  const revealing=M.through===3&&rv>0,from=n-Math.min(rv,n);
+  const lbl=revealing?(rv>=6?'Final standings':`Revealing · ${ORD[6-rv]} place`):M.through===3?'Final':M.hasStarts?`String ${P+1} lineups set`:M.through?`After string ${M.through}`:'Waiting for string 1 lineups';
+  return`<section class="mcard"><div class="mhead"><span>Roll-offs</span>${revealing||M.through===3?'<i class="mfinal">Final</i>':'<i class="mlive">● Live</i>'}</div><div class="msubh">${lbl}</div>
+    ${M.rows.map((r,i)=>{const hid=revealing&&i<from;if(hid)return`<div class="mro hid"><span class="mrk">${i+1}</span><b>? ? ?</b></div>`;
+      const sx=seedOf(r.team);
+      return`<div class="mro ${i===0&&(r.pts>0||revealing)?'lead':''}"><span class="mrk">${i+1}</span><div class="mrt"><b>${esc(r.team)}</b>${sx?`<span class="mtag">${sx.night.slice(0,3)} ${ORD[sx.seed-1]}</span>`:''}${r.adv?`<span class="mtag adv">+${r.adv}</span>`:''}
+        <div class="mstr">${[0,1,2].map(k=>{const x=r.c[k];return x?`<span>S${k+1} <b>${x.net}</b> <small>${ptsF(x.pts)} pt</small></span>`:k===P&&r.start!=null?`<span class="mst">S${k+1} start <b>+${r.start}</b> <small>hdcp ${r.hc}${r.adv?` + adv ${r.adv}`:''}</small></span>`:`<span class="dim">S${k+1} —</span>`}).join('')}</div></div>
+        <div class="mrs"><small>${M.through===3?'Net':'Total'}</small><b>${r.run||r.start!=null?r.run:'—'}</b><small>${ptsF(r.pts)||0} pts</small></div></div>`}).join('')}
+    <p class="mnote">${M.hasStarts?`String ${P+1} starts with handicap (85% of the gap to the top lineup average) + seed advantage. `:''}Each string and total net pins: 5 points down to 0.</p></section>`}
+function mobRender(roOn,lv){mobLast={roOn,lv};if(!mobLayout())return;
+  const html=`<header class="mtop"><div class="mclub">Weston Golf Club · Men’s Candlepin</div><h1>${esc(st.title||'Championship Night')}</h1><div class="mdate">${esc(st.date||'')}</div></header>`+
+    (roOn?mobRO():lv&&(lv.Wednesday||lv.Thursday)?['Wednesday','Thursday'].filter(n=>lv[n]||(lv.Wednesday||lv.Thursday)).map(n=>mobMatch(n,lv[n])).join(''):
+      `<section class="mcard"><p class="mwaitp">Nothing is being scored yet. The roll-ins show here as soon as the scorer starts, then the roll-offs.</p></section>`)+
+    `<footer class="mfoot">Updates by itself${roErr||liveErr?' · reconnecting…':''}</footer>`;
+  if(html===mobSig)return;mobSig=html;const keep=[...document.querySelectorAll('#mob details')].map(d=>d.open);$('mob').innerHTML=html;
+  document.querySelectorAll('#mob details').forEach((d,i)=>{if(keep[i]!=null&&keep.length===document.querySelectorAll('#mob details').length)d.open=keep[i]})}
+addEventListener('resize',()=>{if(location.hash!=='#auto')return;const was=document.body.classList.contains('mob'),on=mobLayout();
+  if(on&&!was){mobSig='';mobRender(mobLast.roOn,mobLast.lv)}else if(!on&&was)renderTV()});
+
 /* ---------- automatic mode (rolloffs.html#auto): the app's Live Leaderboard tab and the TV computer ----------
    No controls and nothing to press: it picks the screen from what the scorer is doing.
    Roll-offs underway (lineups saved, a string saved, or the reveal started) → Roll-offs LIVE;
@@ -497,8 +569,10 @@ function autoPick(){if(autoAsk)return;autoAsk=true;
     const roOn=!!(ro&&((ro.strings||[]).some(x=>x&&x.teams&&Object.keys(x.teams).length)||(Number(ro.reveal)||0)>0))||!!(cb&&(cb.rows||[]).some(r=>r.round==='Roll-Offs'));
     const w=!!(lv&&lv.Wednesday),t=!!(lv&&lv.Thursday);
     const want=roOn?'roLive':w&&t?'liveBoth':w?'liveW':t?'liveT':'title';
+    if(mobOn()){st.screen=want;mobRender(roOn,lv);return}
     if(want!==st.screen){st.screen=want;renderTV()}})
   .finally(()=>{autoAsk=false})}
+const HOST=false;
 if(AUTO){document.body.classList.add('auto');$('gear').hidden=true;$('ctl').hidden=true;
   // Opened on its own (not inside the app's Live Leaderboard tab): a quiet way back to the app, hidden until the mouse moves or the screen is tapped.
   if(window.top===window){const bk=document.createElement('button');bk.className='autoback';bk.textContent='‹ Back to the app';
@@ -507,7 +581,7 @@ if(AUTO){document.body.classList.add('auto');$('gear').hidden=true;$('ctl').hidd
     ['mousemove','touchstart','keydown'].forEach(ev=>document.addEventListener(ev,wake,{passive:true}));wake()}
   // Keep this window's screen to itself: the control panel in another tab doesn't steer it.
   try{bc&&bc.close()}catch(e){}bc=null;st.screen='title';
-  const tick=()=>{autoPick();autoTimer=setTimeout(tick,6000)};tick();
+  mobLayout();const tick=()=>{autoPick();autoTimer=setTimeout(tick,mobOn()?5000:6000)};tick();
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')autoPick()})}
 
 /* ---------- start ---------- */
