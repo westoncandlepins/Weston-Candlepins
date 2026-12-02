@@ -800,11 +800,16 @@ const riOther=()=>{const m=champMatch(P.team,RI);return m?(m.home===P.team?m.awa
 function withTeam(t,fn){const k=[P.team,M];P.team=t;M=P.matches[t+'|'+RI]||null;try{return fn()}finally{P.team=k[0];M=k[1]}}
 function riFocus(t,edit){if(!t||t===P.team)return;P.team=t;$('team').value=t;openMatch();if(edit)editing=edit;persist();renderAll();
   const m=champMatch(t,RI);$('riswap').querySelectorAll('[data-riteam]').forEach(b=>b.classList.toggle('on',b.dataset.riteam===t))}
-// After an entry: if that bowler's two-box block is done, hand the keypad to the other team (if it has boxes left).
-function riHandOff(tk){if(!riOn()||!tk||tk.fix)return;const nx=task(cur());
-  const same=nx&&nx.p===tk.p&&Math.floor(nx.f/2)===Math.floor(tk.f/2);if(same)return;
+// After every box, the keypad goes to the other team's matching box: the two bowlers on the pair bowl side by side,
+// so it runs A1 box 1, B1 box 1, A1 box 2, B1 box 2, then A2 box 1, B2 box 1 … It stays put only if the other
+// team is already ahead (or finished).
+function riHandOff(tk){if(!riOn()||!tk||tk.fix)return;
   const o=riOther(),om=P.matches[o+'|'+RI];if(!om)return;const os=om.strings[0];
-  const left=withTeam(o,()=>!os.saved&&!lineupIssue(os)&&!!task(os));if(left)riFocus(o)}
+  const ot=withTeam(o,()=>!os.saved&&!lineupIssue(os)?task(os):null);if(!ot)return;
+  const nx=task(cur());if(!nx){riFocus(o);return}
+  // Whoever is further behind goes next; when level, the team listed first (the higher seed) goes first.
+  const oi=riIdx(ot.p,ot.f),mi=riIdx(nx.p,nx.f),first=(seedInfo(o)||{}).seed<(seedInfo(P.team)||{}).seed;
+  if(oi<mi||(oi===mi&&first))riFocus(o)}
 function riCol(t){const m=P.matches[t+'|'+RI];if(!m)return{t,none:true};
   return withTeam(t,()=>{const s=M.strings[0],tk=!s.saved&&!lineupIssue(s)?task(s):null;
     return{t,s,tk,issue:lineupIssue(s),pins:scratch(s)+absentCount(s)*(GHOST_AVG-ABSENT_PENALTY),hc:handicap(s).ours,adv:adv(),net:teamScore(s),proj:teamProj(s).p,saved:s.saved}})}
@@ -1341,7 +1346,9 @@ function rdState(){const F=rdField();
   return{cur:RD.cur,reveal:RD.reveal||0,field:F.map(t=>{const si=seedInfo(t)||{};return{team:t,night:si.night||'',seed:si.seed||'',adv:advFor(t,RO)}}),
     strings:[0,1,2].map(k=>{const N=rdNumbers(k),teams={};
       F.forEach(t=>{const s=rdTeam(t).strings[k];if(!s.pushed&&!s.sent)return;const n=N.o[t];
-        teams[t]={lineup:s.lineup.map(x=>x===ABS?'Absent':x),avgs:s.lineup.map(x=>x?rdAvg(x):null),avgSum:n.sum,hc:n.hc,adv:n.adv,start:n.start,sent:!!s.sent}});
+        teams[t]={lineup:s.lineup.map(x=>x===ABS?'Absent':x),avgs:s.lineup.map(x=>x&&x!==ABS&&rdAvg(x)!=null?Math.round(rdAvg(x)*10)/10:null),avgSum:Math.round(n.sum*10)/10,hc:n.hc,adv:n.adv,start:n.start,sent:!!s.sent};
+        // Saved strings carry each bowler's score (and strikes/spares when read from a picture) for the TV's ticker.
+        if(s.sent){teams[t].sc=s.scores.slice();teams[t].ss=(s.stats||[]).map(z=>z?[z.st,z.sp]:null)}});
       return{teams,ready:F.length===6&&F.every(t=>teams[t])}})}}
 function rdPush(after){if(typeof google==='undefined'||!google.script){after&&after('This page can’t reach the league server.');return}
   google.script.run.withSuccessHandler(()=>after&&after(null)).withFailureHandler(e=>after&&after(e&&e.message||String(e))).saveRolloffState(JSON.stringify(Object.assign(rdState(),{pin:chPin()})))}
@@ -1350,22 +1357,28 @@ function rdPushLineups(){const k=RD.cur,F=rdField();if(rdPushBusy)return;rdPushB
   rdPush(err=>{rdPushBusy=false;if(err)F.forEach((t,i)=>{rdTeam(t).strings[k].pushed=was[i]});rdSave();rdRender();
     $('rdMsg').textContent=err?'Not saved: '+err+'. Tap again.':`String ${k+1} lineups saved. The scoreboard shows each team’s handicap and starting pins.`})}
 // After string 3: walk the final standings onto the TV from 6th place up, then the champion.
-const RD_PLACE=['','6th','5th','4th','3rd','2nd','1st'];
+const RD_PLACE=['','6th','5th','4th','3rd','1st & 2nd'];
 function rdPresent(){const r=RD.reveal||0;
-  const nextLbl=r<6?`Reveal ${RD_PLACE[r+1]} place`:r===6?'Crown the champion':'Champion is on the TV';
+  const nextLbl=r<4?`Reveal ${RD_PLACE[r+1]} place`:r===4?'Reveal the champion (1st & 2nd)':r===5?'Show the champion screen':'Champion is on the TV';
   return`<div class="rdpresent"><h3 class="rdst">Present the final standings</h3>
-    <p class="note">The Live Leaderboard (and the TV) follow along. Each tap shows the next place, from 6th up to 1st, then the champion.</p>
-    <div class="rdrev">${[1,2,3,4,5,6].map(i=>`<span class="${r>=i?'on':''}">${RD_PLACE[i]}</span>`).join('')}<span class="${r>=7?'on':''}">🏆</span></div>
-    <div class="rdprow"><button class="ghost" id="rdRevBack" ${r>0?'':'disabled'}>◂ Back</button><button class="gold" id="rdRevNext" ${r<7?'':'disabled'}>${nextLbl}</button></div></div>`}
-function rdReveal(d){const was=RD.reveal||0;RD.reveal=Math.max(0,Math.min(7,was+d));rdSave();rdRender();
+    <p class="note">After string 3 the Live Leaderboard (and the TV) go dark: no scores until you reveal them. Each tap shows the next place: 6th, 5th, 4th, 3rd, then the champion and 2nd place together, then the champion screen.</p>
+    <div class="rdrev">${[1,2,3,4,5].map(i=>`<span class="${r>=i?'on':''}">${RD_PLACE[i]}</span>`).join('')}<span class="${r>=6?'on':''}">🏆</span></div>
+    <div class="rdprow"><button class="ghost" id="rdRevBack" ${r>0?'':'disabled'}>◂ Back</button><button class="gold" id="rdRevNext" ${r<6?'':'disabled'}>${nextLbl}</button></div></div>`}
+function rdReveal(d){const was=RD.reveal||0;RD.reveal=Math.max(0,Math.min(6,was+d));rdSave();rdRender();
   rdPush(err=>{if(err){RD.reveal=was;rdSave();rdRender();$('rdMsg').textContent='The TV didn’t get that: '+err+'. Tap again.'}})}
+// Championship lineups: only bowlers with 3+ strings this season can bowl, and nobody twice in one lineup.
+const CH_MIN_STRINGS=3;
+const chStrings=x=>L&&L.strings?(L.strings[x]||0):null;
+const chEligible=x=>{const n=chStrings(x);return n==null||n>=CH_MIN_STRINGS};
+function chOpt(x,sel,taken,label){const bad=!chEligible(x),dup=x!==sel&&taken.includes(x);
+  return`<option value="${esc(x)}" ${x===sel?'selected':''} ${x!==sel&&(bad||dup)?'disabled':''}>${esc(x)} ${bad?`— ${chStrings(x)} string${chStrings(x)===1?'':'s'}, not eligible`:dup?'— already in lineup':label}</option>`}
 function rdCard(t,k,n){const s=rdTeam(t).strings[k],si=seedInfo(t)||{},ph=rdPhotos[rdPK(t,k)],names=rdRoster(t);
   const lk=s.sent,open=RD.open===t,setN=s.lineup.filter(Boolean).length;
   const head=`<button class="chhead" data-rdo="${esc(t)}" aria-expanded="${open}"><span class="chn">${esc(t)}</span><span class="tag2">${esc((si.night||'').slice(0,3))} ${ordinal(si.seed||0)}</span>
     <span class="chst">${lk?'<i class="ok">Saved ✓</i>':`<i class="${rdPushedOk(t,k)?'ok':''}">${rdPushedOk(t,k)?'Lineup on TV':`Lineup ${setN}/5`}</i><i class="${ph?'ok':''}">${ph?'Picture ✓':'No picture'}</i>${n.net!=null?`<i class="ok">Net ${n.net}</i>`:''}`}</span>
     <span class="chstart">${n.start==null?'':`+${n.start}`}</span><span class="chv">${open?'▴':'▾'}</span></button>`;
   if(!open)return`<article class="rdcard chcard ${lk?'sent':''}">${head}</article>`;
-  const rows=s.lineup.map((nm,i)=>`<tr><td>${i+1}</td><td><select data-rdl="${esc(t)}|${i}" ${lk?'disabled':''}><option value="">—</option>${names.map(x=>`<option ${x===nm?'selected':''} value="${esc(x)}">${esc(x)} (${fmt(rdAvg(x))})</option>`).join('')}<option value="${ABS}" ${nm===ABS?'selected':''}>Absent (75)</option></select></td>
+  const rows=s.lineup.map((nm,i)=>`<tr><td>${i+1}</td><td><select data-rdl="${esc(t)}|${i}" ${lk?'disabled':''}><option value="">—</option>${names.map(x=>chOpt(x,nm,s.lineup,`(${fmt(rdAvg(x))})`)).join('')}<option value="${ABS}" ${nm===ABS?'selected':''}>Absent (75)</option></select></td>
     <td class="num">${nm===ABS?'<span class="note">68</span>':`<input data-rdp="${esc(t)}|${i}" inputmode="numeric" value="${s.scores[i]??''}" ${lk?'disabled':''} aria-label="${esc(nm||'Bowler')} score">`}</td></tr>`).join('');
   return`<article class="rdcard chcard open ${lk?'sent':''}">${head}<div class="rdh">
       <span class="rdstart">${n.start==null?'Set all five to see the starting pins':`Starts with <b>+${n.start}</b>`}</span></div>
@@ -1421,7 +1434,8 @@ function rdApply(t,k,r){const s=rdTeam(t).strings[k];const cols=((r.strings||[])
   // best name match first, then fill the rest in column order
   slots.forEach(x=>{let best=-1,bs=59;cols.forEach((c,j)=>{if(used.has(j))return;const sc=nameScore(c.name,x.n);if(sc>bs){bs=sc;best=j}});if(best>=0){used.add(best);x.j=best}});
   slots.forEach(x=>{if(x.j!=null)return;const j=cols.findIndex((c,q)=>!used.has(q));if(j>=0){used.add(j);x.j=j}});
-  slots.forEach(x=>{s.scores[x.i]=x.j!=null?tot(cols[x.j]):null});s.read=true}
+  s.stats=s.stats||[null,null,null,null,null];
+  slots.forEach(x=>{s.scores[x.i]=x.j!=null?tot(cols[x.j]):null;if(x.j!=null){const q=bstat(fromSheet(cols[x.j]).boxes);s.stats[x.i]={st:q.st,sp:q.sp}}else s.stats[x.i]=null});s.read=true}
 function rdSend(){const k=RD.cur,F=rdField();$('rdMsg').textContent='Saving…';let left=F.length,errs=[];
   F.forEach(t=>{const T=rdTeam(t),si=seedInfo(t)||{};
     // Every string read so far goes in each send, because the server replaces the team's roll-off rows.
@@ -1546,7 +1560,7 @@ function riCard(t){const s=riSheet(t),si=seedInfo(t)||{},open=chOpen===t,n=riSet
     <span class="chst"><i class="${n===5?'ok':''}">Lineup ${n}/5</i>${n===5?`<i>Avg ${fmt(sum)}</i>`:''}</span><span class="chv">${open?'▴':'▾'}</span></button>`;
   if(!open)return`<article class="rdcard chcard">${head}</article>`;
   const names=(L.teams[t]?L.teams[t].bowlers.map(b=>b.name):[]).sort(),taken=s.lineup.map(b=>b.name);
-  return`<article class="rdcard chcard open">${head}<table class="rdl"><tbody>${s.lineup.map((b,i)=>`<tr><td>${i+1}</td><td><select data-chl="${esc(t)}|${i}" ${lk?'disabled':''}><option value="">— choose bowler —</option>${names.map(x=>`<option value="${esc(x)}" ${x===b.name?'selected':''} ${x!==b.name&&taken.includes(x)?'disabled':''}>${esc(x)} (${fmt(Number(avgFor(x,RI))||0)})</option>`).join('')}<option value="${ABS}" ${b.name===ABS?'selected':''}>Absent (75 avg, −7 pins)</option></select></td></tr>`).join('')}</tbody></table>
+  return`<article class="rdcard chcard open">${head}<table class="rdl"><tbody>${s.lineup.map((b,i)=>`<tr><td>${i+1}</td><td><select data-chl="${esc(t)}|${i}" ${lk?'disabled':''}><option value="">— choose bowler —</option>${names.map(x=>chOpt(x,b.name,taken,`(${fmt(Number(avgFor(x,RI))||0)})`)).join('')}<option value="${ABS}" ${b.name===ABS?'selected':''}>Absent (75 avg, −7 pins)</option></select></td></tr>`).join('')}</tbody></table>
     ${lk?'<p class="note">Scoring has started, so the lineup is locked.</p>':''}<button class="ghost chdone" data-cho="${esc(t)}">Done ▴</button></article>`}
 
 /* ---------- Standings and Leaders pages ---------- */

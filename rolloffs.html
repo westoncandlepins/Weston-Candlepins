@@ -15,7 +15,7 @@ body{background:radial-gradient(ellipse at 50% -20%,#1c3b63 0%,var(--bg) 60%) fi
 body.idle{cursor:none}
 
 /* ---------- TV screen ---------- */
-#tv{position:fixed;inset:0;display:flex;flex-direction:column;padding:3vh 4vw 2.5vh}
+#tv{position:fixed;inset:0;display:flex;flex-direction:column;padding:3.5vh 5.5vw 3vh}   /* margins clear TV overscan */
 .top{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:.35vh solid var(--gold);padding-bottom:1.4vh}
 .top .club{font:600 2.1vh/1 var(--display);letter-spacing:.32em;text-transform:uppercase;color:var(--gold)}
 .top h1{margin:.8vh 0 0;font:700 6.4vh/1 var(--display);letter-spacing:.02em;text-transform:uppercase}
@@ -97,7 +97,7 @@ tr.win td{background:linear-gradient(90deg,#1d5a3e,var(--panel))}
 .lgf{margin-top:.8vh;font:500 2vh/1.2 var(--body);color:var(--muted)}.lgf b{color:var(--ink);font-size:2.4vh}
 
 /* Both roll-ins on one screen: each match gets half the height */
-.live-stage.two{gap:1.6vh;padding-top:1.2vh;justify-content:space-between}
+.live-stage.two{gap:1.4vh;padding-top:1.2vh;justify-content:flex-start}
 .match{display:flex;flex-direction:column;gap:2.2vh}
 .match.cmpct{gap:.8vh;background:rgba(255,255,255,.025);border-radius:1.4vh;padding:.8vh .8vw 1vh}
 .mnight{font:700 2.6vh/1 var(--display);letter-spacing:.24em;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;gap:0}
@@ -106,7 +106,7 @@ tr.win td{background:linear-gradient(90deg,#1d5a3e,var(--panel))}
 .cmpct .scorebug{gap:1.2vw}.cmpct .bug{padding:.5vh 1.4vw}.cmpct .bt{flex-direction:row;align-items:center;gap:1vw}.cmpct .bn{font-size:4.2vh}.cmpct .bs{font-size:5.6vh}
 .cmpct .lead{font-size:3.4vh}.cmpct .thru{font-size:2vh;margin-top:.4vh}
 .cmpct .grids{gap:1.2vw}.cmpct .lg{padding:.5vh .6vw}.cmpct .lgh{margin-bottom:.2vh}.cmpct .lgh b{font-size:2.3vh}.cmpct .upnow,.cmpct .upd2{font-size:1.8vh}
-.cmpct .lgt th{font-size:1.3vh;padding:.1vh 0}.cmpct .lgt td{height:3.9vh;line-height:1}.cmpct .lgt td .mk{font-size:2.1vh}.cmpct .lgt td .rn{font-size:1.1vh;margin-top:.1vh;min-height:1.1vh}
+.cmpct .lgt th{font-size:1.3vh;padding:.1vh 0}.cmpct .lgt td{height:4.5vh;line-height:1}.cmpct .lgt td .mk{font-size:2.1vh}.cmpct .lgt td .rn{font-size:1.1vh;margin-top:.1vh;min-height:1.1vh}
 #tv.two{padding-top:2vh;padding-bottom:1.6vh}#tv.two .top{padding-bottom:.8vh}#tv.two .top h1{font-size:4.4vh;margin-top:.5vh}#tv.two .top .club{font-size:1.7vh}#tv.two .top .when{font-size:2vh}
 #tv.two .live-stage{padding:1vh 0 .6vh}
 .cmpct .lgt td.nm{font-size:1.8vh}.cmpct .lgt td.tt{font-size:2.4vh}.cmpct .lgf{font-size:1.6vh;margin-top:.3vh}.cmpct .lgf b{font-size:1.8vh}
@@ -156,6 +156,17 @@ body.mob{overflow:auto;height:auto;min-height:100%}body.mob #tv{display:none}
 .mchamp{text-align:center;padding:28px 14px}.mey{font:700 12px var(--display);letter-spacing:.25em;text-transform:uppercase;color:var(--gold)}.mbig{font:800 44px/1 var(--display);text-transform:uppercase;margin:10px 0}.msub{color:var(--muted)}
 .mfoot{text-align:center;font-size:12px;color:var(--muted);margin-top:6px}
 body.mob .autoback{top:auto;bottom:14px;left:50%;transform:translateX(-50%);padding:8px 16px;font-size:14px}body.mob .autoback.on{opacity:.92}body.mob #mob{padding-bottom:70px}
+
+/* Roll-offs ticker */
+#ticker[hidden]{display:none!important}
+#ticker{position:fixed;left:0;right:0;bottom:0;height:6.4vh;display:flex;align-items:stretch;background:#071426;border-top:.35vh solid var(--gold);z-index:20;overflow:hidden}
+#ticker .tkl{flex:none;display:flex;align-items:center;padding:0 2vw 0 5.5vw;background:var(--gold);color:#0b1a2e;font:800 2.6vh var(--display);letter-spacing:.12em}
+#ticker .tk{flex:1;overflow:hidden;position:relative;display:flex;align-items:center}
+.tkr{display:inline-flex;white-space:nowrap;animation:tkmove linear infinite;padding-left:2vw}
+.ti{font:500 2.7vh var(--body);color:var(--ink)}.ti b{font:800 2.7vh var(--display);color:var(--gold);letter-spacing:.06em;margin-right:.6vw}
+.tsep{color:var(--gold);font-size:1.6vh;margin:0 2vw;align-self:center}
+@keyframes tkmove{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+body.hasTicker #tv{bottom:6.4vh;padding-bottom:1.5vh}
 
 /* Roll-offs LIVE */
 .ro-live td{padding:1.1vh 1vw;font-size:4.2vh}.ro-live td.pts{font-size:4.8vh}.ro-live th{font-size:1.9vh}
@@ -214,6 +225,7 @@ body.idle .gear{opacity:0}
 <body>
 <div id="tv"></div>
 <div id="mob" hidden></div>
+<div id="ticker" hidden><b class="tkl">ROLL-OFFS</b><div class="tk"></div></div>
 <canvas id="confetti"></canvas>
 <button class="gear" id="gear" title="Scorekeeper controls (E)">⚙</button>
 
@@ -309,7 +321,7 @@ const SCREENS=[['title','Title'],['liveBoth','Both roll-ins LIVE'],['liveW','Wed
 function frame(h1,body,foot){return`<div class="top"><div><div class="club">Weston Golf Club · Men’s Candlepin</div><h1>${h1}</h1></div><div class="when">${esc(st.title)}<br>${esc(st.date)}</div></div>
   <div class="stage fade">${body}</div><div class="foot"><span>${foot||''}</span><span>${esc(st.pubAt?'Scores as of '+st.pubAt:'')}</span></div>`}
 function teamCell(t,extra,rank,cls){const s=seedOf(t);return`<div class="team">${rank!=null?`<span class="rank">${rank}</span>`:''}<span class="nm">${esc(t)}</span>${s?`<span class="tag">${s.night.slice(0,3)} ${ORD[s.seed-1]}</span>`:''}${extra||''}</div>`}
-function renderTV(){const tv=$('tv'),d=st.shown;stopConfetti();tv.classList.remove('two');
+function renderTV(){const tv=$('tv'),d=st.shown;stopConfetti();tv.classList.remove('two');if(st.screen!=='roLive')tickerSet(null);
   if(LIVE_SCREENS[st.screen]){renderLive(true);return}
   if(st.screen==='roLive'){roRender(true);return}
   if(st.screen==='title'){tv.innerHTML=frame('Championship Night',`<div class="title"><div class="eyebrow">2026 Season</div><div class="big">Team<br>Championship</div><div class="sub">Roll-in · Roll-offs · ${esc(st.date)}</div></div>`);return}
@@ -487,34 +499,81 @@ function roModel(){const S=RO||{},rows=((ROB&&ROB.rows)||[]).filter(r=>r.round==
       run:netSum+(start||0),pts:c.reduce((a,x)=>a+(x?x.pts:0),0)}});
   if(through===3){const tp=points(out.map(r=>({team:r.team,v:r.netSum})));out.forEach(r=>{r.tp=tp.get(r.team);r.pts+=r.tp})}
   out.sort((a,b)=>b.pts-a.pts||b.run-a.run||a.idx-b.idx);
-  return{rows:out,through,pending,hasStarts,reveal:through===3?Math.max(0,Math.min(7,Number(S.reveal)||0)):0,teams:F.length}}
+  return{rows:out,through,pending,hasStarts,reveal:through===3?Math.max(0,Math.min(6,Number(S.reveal)||0)):0,teams:F.length}}
 function roRender(first){if(first){roSig='';roPoll()}const tv=$('tv'),M=roModel();
   const sig=JSON.stringify([M,roErr]);if(!first&&sig===roSig)return;roSig=sig;   // redraw only when something changed
+  if(M.through>=3)tickerSet(null);
   if(!RO&&!ROB){tv.innerHTML=frame('Roll-Offs',`<div class="title"><div class="sub">${roErr||'Connecting to the app…'}</div></div>`);return}
   const n=M.rows.length,rv=M.reveal;
-  if(rv>=7&&M.rows[0]){const c=M.rows[0];
+  if(rv>=6&&M.rows[0]){const c=M.rows[0];
     tv.innerHTML=frame('Champions',`<div class="champ"><div class="eyebrow">2026 Team Champions</div><div class="big">Team ${esc(c.team)}</div>
       <div class="line"><span>${ptsF(c.pts)}</span> points · <span>${c.netSum}</span> total net pins</div><div class="sub">Weston Golf Club Men’s Candlepin · ${esc(st.date)}</div></div>`);
     startConfetti();roLastRev=rv;return}
-  const revealing=M.through===3&&rv>0,shownFrom=n-Math.min(rv,n),fresh=revealing&&rv!==roLastRev;roLastRev=rv;
+  // Reveal steps: 1 = 6th … 4 = 3rd, 5 = the champion and 2nd place together.
+  const revealing=M.through===3&&rv>0,shownFrom=rv>=5?0:n-Math.min(rv,n),fresh=revealing&&rv!==roLastRev,lastFrom=roLastRev>=5?0:n-Math.min(roLastRev,n);roLastRev=rv;
   const P=M.pending;
   const cell=(r,k)=>{const x=r.c[k];if(x)return`<td>${x.net}<small>${ptsF(x.pts)} pt${x.pts===1?'':'s'}</small></td>`;
     if(k===P&&r.start!=null)return`<td class="ro-start"><span class="ro-plus">+${r.start}</span><small>hdcp ${r.hc}${r.adv?` + adv ${r.adv}`:''}</small></td>`;
     return'<td class="dim">—</td>'};
   const head=[0,1,2].map(k=>`<th class="${k===P&&M.hasStarts?'ro-now':''}">String ${k+1}${k===P&&M.hasStarts?'<small>starting pins</small>':''}</th>`).join('');
   const body=`<table class="sb ro-live"><thead><tr><th>${revealing?'Place':'Team'}</th>${head}<th>${M.through===3?'Total net':'Running total'}</th><th>Points</th></tr></thead><tbody>${M.rows.map((r,i)=>{
-      const hid=revealing&&i<shownFrom,justShown=fresh&&i===shownFrom;
+      const hid=revealing&&i<shownFrom,justShown=fresh&&i>=shownFrom&&i<lastFrom;
       return`<tr class="${hid?'hid':''} ${justShown?'show':''} ${(!revealing&&i===0&&r.pts>0)||(revealing&&!hid&&i===0)?'lead':''}"><td>${hid?`<div class="team"><span class="rank q">${i+1}</span><span class="nm q">? ? ?</span></div>`:
         teamCell(r.team,r.adv?`<span class="tag adv">+${r.adv}</span>`:'',i+1)}</td>
         ${[0,1,2].map(k=>cell(r,k)).join('')}<td>${r.run||r.start!=null?r.run:'—'}${r.tp!=null?`<small>${ptsF(r.tp)} pt${r.tp===1?'':'s'}</small>`:P!=null&&r.start!=null&&r.netSum?`<small>${r.netSum} + ${r.start} start</small>`:''}</td><td class="pts">${ptsF(r.pts)||'0'}</td></tr>`}).join('')}</tbody></table>
     <div class="note">${M.hasStarts?`String ${P+1} starts with handicap (85% of the gap to the top lineup average) + seed advantage. `:''}Each string and total net pins: 5 points down to 0.</div>`;
-  const lbl=M.through===3?(revealing?(rv>=6?'Final standings':`Revealing · ${['6th','5th','4th','3rd','2nd','1st'][rv-1]} place`):'Final · waiting to reveal'):
+  const lbl=M.through===3?(revealing?(rv>=5?'Final standings':`Revealing · ${['6th','5th','4th','3rd'][rv-1]} place`):'Final · waiting to reveal'):
     M.hasStarts?`String ${P+1} lineups set`:M.through?`After string ${M.through}`:'Waiting for string 1 lineups';
   const h1=revealing?'Final Standings':M.through===3?'Roll-Offs <span class="final">Final</span>':'Roll-Offs <span class="live">● Live</span>';
-  tv.innerHTML=frame(h1,body,lbl+(roErr?' · '+esc(roErr):' · updates by itself'));
+  tv.innerHTML=frame(h1,body,lbl+(roErr?' · '+esc(roErr):' · updates by itself'));tickerSet(roTicker(M));
+  if(revealing&&rv>=5&&fresh)startConfetti();
   // The final table stays hidden until the reveal starts, so the result isn't given away early.
   if(M.through===3&&rv===0)tv.querySelector('.stage').innerHTML=`<div class="title"><div class="eyebrow">2026 Team Championship</div><div class="big">Final<br>Standings</div><div class="sub">All three strings are in</div></div>`}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&st.screen==='roLive')roPoll()});
+
+/* ---------- roll-offs ticker: an ESPN-style crawl along the bottom of Roll-offs LIVE ----------
+   Before string 1 is saved it recaps the roll-ins; after each saved string it picks out the Century Club, the high
+   string, most strikes and spares, the best night over average and anything unusual (a big climb, a tight race).
+   It stays off once string 3 is in, so nothing gives the final away before the reveal. */
+let tickTxt='';
+function tickerSet(items){const el=$('ticker');const on=!!(items&&items.length)&&!document.body.classList.contains('mob');
+  document.body.classList.toggle('hasTicker',on);el.hidden=!on;if(!on){tickTxt='';return}
+  const txt=items.join('|');if(txt===tickTxt)return;tickTxt=txt;
+  const run=items.map(s=>`<span class="ti">${s}</span>`).join('<span class="tsep">◆</span>')+'<span class="tsep">◆</span>';
+  const tr=el.querySelector('.tk');tr.innerHTML=`<div class="tkr">${run}${run}</div>`;
+  const w=tr.firstChild.scrollWidth/2;tr.firstChild.style.animationDuration=Math.max(25,w/90)+'s'}
+const nm1=s=>esc(s);
+const capList=(a,n)=>a.length>n?a.slice(0,n).join(' · ')+` · and ${a.length-n} more`:a.join(' · ');
+const aAn=v=>/^(8|11|18)/.test(String(v))?'an':'a';
+function roTicker(M){const S=RO||{},rows=((ROB&&ROB.rows)||[]);if(M.through>=3)return[];const out=[];
+  // Roll-in recap (each night's one string), shown before the roll-offs have a saved string.
+  if(!M.through){['Wednesday','Thursday'].forEach(n=>{const r=rows.filter(x=>x.round==='Roll-In'&&x.night===n);
+      if(r.length===2){r.sort((a,b)=>b.net-a.net);const[w,l]=r;out.push(`<b>${n.toUpperCase()} ROLL-IN</b> ${nm1(w.team)} ${w.net}, ${nm1(l.team)} ${l.net}${w.net===l.net?' · tied':` · ${nm1(w.team)} advances by ${w.net-l.net}`}`)}
+      else{const m=LIVE&&LIVE[n];if(m&&m.done){const[a,b]=m.teams,d=a.net-b.net;out.push(`<b>${n.toUpperCase()} ROLL-IN</b> ${nm1(d>=0?a.team:b.team)} ${Math.max(a.net,b.net)}, ${nm1(d>=0?b.team:a.team)} ${Math.min(a.net,b.net)}`)}}});
+    const m6=M.rows.filter(r=>r.adv===6).map(r=>nm1(r.team)),m3=M.rows.filter(r=>r.adv===3).map(r=>nm1(r.team));
+    if(m6.length)out.push(`<b>FIRST-PLACE EDGE</b> ${m6.join(' and ')} start every string +6${m3.length?`; ${m3.join(' and ')} +3`:''}`)}
+  // Every bowler string saved so far.
+  const B=[];(S.strings||[]).forEach((g,k)=>{Object.entries((g&&g.teams)||{}).forEach(([team,x])=>{if(!x.sent||!x.sc)return;
+    x.lineup.forEach((nm,i)=>{const v=x.sc[i];if(nm==='Absent'||v==null)return;const z=(x.ss||[])[i];B.push({nm,team,k,v,avg:(x.avgs||[])[i],st:z?z[0]:null,sp:z?z[1]:null})})})});
+  if(B.length){
+    const cc=B.filter(b=>b.v>=100).sort((a,b)=>b.v-a.v);
+    out.push(cc.length?`<b>CENTURY CLUB</b> ${capList(cc.map(b=>`${nm1(b.nm)} (${nm1(b.team)}) ${b.v}`),6)}`:`<b>CENTURY CLUB</b> Still waiting on the first 100 of the night`);
+    const hi=B.reduce((a,b)=>b.v>a.v?b:a);out.push(`<b>HIGH STRING</b> ${nm1(hi.nm)}, ${nm1(hi.team)}: ${hi.v} in string ${hi.k+1}`);
+    const tot=(f)=>{const m={};B.forEach(b=>{if(b[f]==null)return;const key=b.nm+'|'+b.team;m[key]=(m[key]||0)+b[f]});const e=Object.entries(m).sort((a,b)=>b[1]-a[1]);
+      if(!e.length||!e[0][1])return null;const top=e.filter(x=>x[1]===e[0][1]).map(x=>x[0].split('|'));return{n:e[0][1],who:top}};
+    const sx=tot('st');if(sx)out.push(sx.who.length>3?`<b>MOST STRIKES</b> ${sx.who.length} bowlers have ${sx.n} each`:`<b>MOST STRIKES</b> ${sx.who.map(([a,b])=>`${nm1(a)} (${nm1(b)})`).join(', ')} with ${sx.n}`);
+    const sp=tot('sp');if(sp)out.push(sp.who.length>3?`<b>MOST SPARES</b> ${sp.who.length} bowlers have ${sp.n} each`:`<b>MOST SPARES</b> ${sp.who.map(([a,b])=>`${nm1(a)} (${nm1(b)})`).join(', ')} with ${sp.n}`);
+    const ov=B.filter(b=>b.avg).map(b=>({...b,d:Math.round(b.v-b.avg)})).sort((a,b)=>b.d-a.d)[0];
+    if(ov&&ov.d>0)out.push(`<b>OVER AVERAGE</b> ${nm1(ov.nm)} rolled ${ov.v} on ${aAn(Math.round(ov.avg))} ${Math.round(ov.avg)} average, +${ov.d}`);}
+  // Team notes: who won the latest string, the closest race, the biggest climb.
+  if(M.through){const k=M.through-1,w=[...M.rows].filter(r=>r.c[k]).sort((a,b)=>b.c[k].net-a.c[k].net)[0];
+    if(w)out.push(`<b>STRING ${k+1}</b> ${nm1(w.team)} takes the 5 points with ${w.c[k].net} net`);
+    const r=M.rows;if(r.length>1&&r[0].pts-r[1].pts<=1)out.push(`<b>TIGHT AT THE TOP</b> ${nm1(r[0].team)} ${ptsF(r[0].pts)}, ${nm1(r[1].team)} ${ptsF(r[1].pts)}`);
+    if(M.through>=2){const before=[...r].sort((a,b)=>(b.c[0]?b.c[0].pts:0)-(a.c[0]?a.c[0].pts:0)),mv=r.map((x,i)=>({t:x.team,up:before.indexOf(x)-i})).sort((a,b)=>b.up-a.up)[0];
+      if(mv&&mv.up>=2)out.push(`<b>ON THE MOVE</b> ${nm1(mv.t)} climbed ${mv.up} places in string ${M.through}`)}}
+  // Lineups set for the next string: the biggest head start.
+  if(M.hasStarts){const hs=[...M.rows].filter(r=>r.start!=null).sort((a,b)=>b.start-a.start)[0];if(hs)out.push(`<b>STRING ${M.pending+1}</b> lineups are in · biggest head start: ${nm1(hs.team)} +${hs.start}`)}
+  return out}
 
 /* ---------- phone held upright: its own stacked layout (automatic mode only) ----------
    Same data as the TV screens, laid out top to bottom in normal-size type so it reads on a phone without turning it. */
@@ -536,11 +595,11 @@ function mobMatch(n,m){
     <div class="mlead"><b>${lead}</b><span>${status}</span>${!fin&&(a.next||b.next)?`<span>Bowling now: <b>${esc(a.next?nm(a,a.next.p):'—')}</b> &amp; <b>${esc(b.next?nm(b,b.next.p):'—')}</b></span>`:''}</div>
     ${grid(a)}${grid(b)}</section>`}
 function mobRO(){const M=roModel(),n=M.rows.length,rv=M.reveal,P=M.pending;
-  if(rv>=7&&M.rows[0]){const c=M.rows[0];startConfetti();
+  if(rv>=6&&M.rows[0]){const c=M.rows[0];startConfetti();
     return`<section class="mcard mchamp"><div class="mey">2026 Team Champions</div><div class="mbig">Team ${esc(c.team)}</div><div class="msub">${ptsF(c.pts)} points · ${c.netSum} total net pins</div></section>`}
   if(M.through===3&&rv===0)return`<section class="mcard mchamp"><div class="mey">2026 Team Championship</div><div class="mbig">Final Standings</div><div class="msub">All three strings are in. The reveal is coming up.</div></section>`;
-  const revealing=M.through===3&&rv>0,from=n-Math.min(rv,n);
-  const lbl=revealing?(rv>=6?'Final standings':`Revealing · ${ORD[6-rv]} place`):M.through===3?'Final':M.hasStarts?`String ${P+1} lineups set`:M.through?`After string ${M.through}`:'Waiting for string 1 lineups';
+  const revealing=M.through===3&&rv>0,from=rv>=5?0:n-Math.min(rv,n);
+  const lbl=revealing?(rv>=5?'Final standings':`Revealing · ${ORD[6-rv]} place`):M.through===3?'Final':M.hasStarts?`String ${P+1} lineups set`:M.through?`After string ${M.through}`:'Waiting for string 1 lineups';
   return`<section class="mcard"><div class="mhead"><span>Roll-offs</span>${revealing||M.through===3?'<i class="mfinal">Final</i>':'<i class="mlive">● Live</i>'}</div><div class="msubh">${lbl}</div>
     ${M.rows.map((r,i)=>{const hid=revealing&&i<from;if(hid)return`<div class="mro hid"><span class="mrk">${i+1}</span><b>? ? ?</b></div>`;
       const sx=seedOf(r.team);
