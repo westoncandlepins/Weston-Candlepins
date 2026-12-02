@@ -155,7 +155,7 @@ body.mob{overflow:auto;height:auto;min-height:100%}body.mob #tv{display:none}
 .mnote{font-size:12px;color:var(--muted);margin:8px 2px 0}.mwaitp{color:var(--muted);margin:4px 2px}
 .mchamp{text-align:center;padding:28px 14px}.mey{font:700 12px var(--display);letter-spacing:.25em;text-transform:uppercase;color:var(--gold)}.mbig{font:800 44px/1 var(--display);text-transform:uppercase;margin:10px 0}.msub{color:var(--muted)}
 .mfoot{text-align:center;font-size:12px;color:var(--muted);margin-top:6px}
-body.mob .autoback{top:auto;bottom:14px;left:50%;transform:translateX(-50%);padding:8px 16px;font-size:14px}body.mob .autoback.on{opacity:.92}body.mob #mob{padding-bottom:70px}
+body.mob .autoback{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);left:50%;transform:translateX(-50%);padding:10px 18px;font-size:15px;opacity:.92}body.mob .autoback.on{opacity:.92}body.mob #mob{padding-bottom:70px}
 
 /* Roll-offs ticker */
 #ticker[hidden]{display:none!important}
@@ -355,8 +355,14 @@ let cf=null;
 function startConfetti(){const cv=$('confetti'),x=cv.getContext('2d');cv.width=innerWidth;cv.height=innerHeight;
   const cols=['#e2b75c','#fff3d1','#c8962c','#ffffff','#8db4e6'],P=Array.from({length:220},()=>({x:Math.random()*cv.width,y:-Math.random()*cv.height,
     w:6+Math.random()*8,h:10+Math.random()*12,vy:2+Math.random()*3.5,vx:-1+Math.random()*2,r:Math.random()*6,vr:-.1+Math.random()*.2,c:cols[Math.random()*cols.length|0]}));
-  const step=()=>{x.clearRect(0,0,cv.width,cv.height);P.forEach(p=>{p.y+=p.vy;p.x+=p.vx;p.r+=p.vr;if(p.y>cv.height+20){p.y=-20;p.x=Math.random()*cv.width}
-    x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore()});cf=requestAnimationFrame(step)};step()}
+  // About 3 seconds of confetti: it falls for 2.5 seconds, fades out over the next half second, then stops.
+  P.forEach(p=>{p.y=-Math.random()*cv.height*.6;p.vy*=1.6});
+  const t0=performance.now();if(cf)cancelAnimationFrame(cf);
+  const step=now=>{const e=now-t0;x.clearRect(0,0,cv.width,cv.height);if(e>=3000){cf=null;return}
+    x.globalAlpha=e<2500?1:1-(e-2500)/500;
+    P.forEach(p=>{p.y+=p.vy;p.x+=p.vx;p.r+=p.vr;if(p.y>cv.height+20){p.y=-20;p.x=Math.random()*cv.width}
+      x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore()});
+    x.globalAlpha=1;cf=requestAnimationFrame(step)};cf=requestAnimationFrame(step)}
 function stopConfetti(){if(cf){cancelAnimationFrame(cf);cf=null}const cv=$('confetti');cv.getContext('2d').clearRect(0,0,cv.width,cv.height)}
 
 /* ---------- moving through the night ---------- */
@@ -595,7 +601,7 @@ function mobMatch(n,m){
     <div class="mlead"><b>${lead}</b><span>${status}</span>${!fin&&(a.next||b.next)?`<span>Bowling now: <b>${esc(a.next?nm(a,a.next.p):'—')}</b> &amp; <b>${esc(b.next?nm(b,b.next.p):'—')}</b></span>`:''}</div>
     ${grid(a)}${grid(b)}</section>`}
 function mobRO(){const M=roModel(),n=M.rows.length,rv=M.reveal,P=M.pending;
-  if(rv>=6&&M.rows[0]){const c=M.rows[0];startConfetti();
+  if(rv>=6&&M.rows[0]){const c=M.rows[0];
     return`<section class="mcard mchamp"><div class="mey">2026 Team Champions</div><div class="mbig">Team ${esc(c.team)}</div><div class="msub">${ptsF(c.pts)} points · ${c.netSum} total net pins</div></section>`}
   if(M.through===3&&rv===0)return`<section class="mcard mchamp"><div class="mey">2026 Team Championship</div><div class="mbig">Final Standings</div><div class="msub">All three strings are in. The reveal is coming up.</div></section>`;
   const revealing=M.through===3&&rv>0,from=rv>=5?0:n-Math.min(rv,n);
@@ -612,7 +618,7 @@ function mobRender(roOn,lv){mobLast={roOn,lv};if(!mobLayout())return;
     (roOn?mobRO():lv&&(lv.Wednesday||lv.Thursday)?['Wednesday','Thursday'].filter(n=>lv[n]||(lv.Wednesday||lv.Thursday)).map(n=>mobMatch(n,lv[n])).join(''):
       `<section class="mcard"><p class="mwaitp">Nothing is being scored yet. The roll-ins show here as soon as the scorer starts, then the roll-offs.</p></section>`)+
     `<footer class="mfoot">Updates by itself${roErr||liveErr?' · reconnecting…':''}</footer>`;
-  if(html===mobSig)return;mobSig=html;const keep=[...document.querySelectorAll('#mob details')].map(d=>d.open);$('mob').innerHTML=html;
+  if(html===mobSig)return;const firstChamp=/class="mcard mchamp"><div class="mey">2026 Team Champions/.test(html)&&!/2026 Team Champions/.test(mobSig);mobSig=html;if(firstChamp)startConfetti();const keep=[...document.querySelectorAll('#mob details')].map(d=>d.open);$('mob').innerHTML=html;
   document.querySelectorAll('#mob details').forEach((d,i)=>{if(keep[i]!=null&&keep.length===document.querySelectorAll('#mob details').length)d.open=keep[i]})}
 addEventListener('resize',()=>{if(location.hash!=='#auto')return;const was=document.body.classList.contains('mob'),on=mobLayout();
   if(on&&!was){mobSig='';mobRender(mobLast.roOn,mobLast.lv)}else if(!on&&was)renderTV()});
