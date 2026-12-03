@@ -591,10 +591,29 @@ header .nav{gap:8px!important}
    so nobody ever opens a script.google.com page (which is what caused "unable to open the file").
    If the script is ever redeployed with a NEW link, paste it here. */
 const API_URL='https://script.google.com/macros/s/AKfycbx5j5bUQ31TgSEty4lZC3I7E-gkNwc9rKzTajD0Vf8zT9RDz4E9hiw1C4GPllZWs3zP/exec';
+/* Live-only leaderboard (Dec 2026): the board shows only what the app is doing tonight. It never reads scores saved
+   to the Sheet. Roll-ins come from the live match the scorer's phone pushes after Start scoring; roll-offs come from the
+   commissioner's roll-off desk (lineups → handicaps → each string's scores). Anything not touched for 8 hours
+   (old tests) is ignored, so nothing carries forward. */
+const LB_MAX_AGE=8*3600e3;
+function lbFreshRO(t){let s;try{s=JSON.parse(t)}catch(e){return t}if(!s||typeof s!=='object')return t;
+  return!s.savedAt||Date.now()-s.savedAt>LB_MAX_AGE?JSON.stringify({now:s.now||Date.now()}):t}
+function lbFreshLive(t){let s;try{s=JSON.parse(t)}catch(e){return t}if(!s||typeof s!=='object')return t;
+  Object.keys(s).forEach(k=>{const m=s[k];if(!m||typeof m!=='object'||!Array.isArray(m.teams))return;const w=Number(m.sentAt)||(Number(m.at)>1e12?Number(m.at):0);
+    if(w&&Date.now()-w>LB_MAX_AGE)s[k]=null});return JSON.stringify(s)}
+function lbBoardFromDesk(t){let s={};try{s=JSON.parse(lbFreshRO(t))||{}}catch(e){}const rows=[],F=s.field||[];
+  (s.strings||[]).forEach((g,k)=>{if(!g||!g.teams)return;Object.keys(g.teams).forEach(team=>{const x=g.teams[team];
+    if(!x||!x.sent||x.pins==null)return;const f=F.find(y=>y.team===team)||{},pins=Number(x.pins)||0,adv=Number(x.adv)||0,hc=Number(x.hc)||0;
+    rows.push({round:'Roll-Offs',team,night:f.night||'',seed:f.seed||'',n:k+1,avgSum:Number(x.avgSum)||0,pins,hc,adv,net:x.net!=null?Number(x.net):pins+hc+adv})})});
+  return JSON.stringify({rows,updated:new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})})}
 window.google={script:{run:(function(){
-  const call=(fn,arg,ok,fail)=>fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,arg}),redirect:'follow'})
+  const raw=(fn,arg,ok,fail)=>fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,arg}),redirect:'follow'})
     .then(r=>r.json()).then(d=>{if(d.ok){ok&&ok(d.result)}else{fail&&fail(new Error(d.error||'Something went wrong.'))}})
     .catch(()=>fail&&fail(new Error('Couldn\u2019t reach the league server. Check your connection and try again')));
+  // The board never reads the Sheet's saved scores: it's built from the live roll-ins and the roll-off desk.
+  const call=(fn,arg,ok,fail)=>fn==='getChampionshipBoard'?raw('getRolloffState',arg,t=>ok&&ok(lbBoardFromDesk(t)),fail)
+    :fn==='getLive'?raw(fn,arg,t=>ok&&ok(lbFreshLive(t)),fail)
+    :fn==='getRolloffState'?raw(fn,arg,t=>ok&&ok(lbFreshRO(t)),fail):raw(fn,arg,ok,fail);
   const mk=(ok,fail)=>new Proxy({},{get:(_,k)=>k==='withSuccessHandler'?f=>mk(f,fail):k==='withFailureHandler'?f=>mk(ok,f):arg=>call(k,arg,ok,fail)});
   return mk(null,null)})()}};
 </script>
@@ -873,7 +892,7 @@ function liveQueue(cols,N){const si=seedInfo(cols[0].t)||{};
         return{name:b.name,avg:Number(b.avg)||null,marks:bx.map((z,f)=>markTxt(z,f)),run:q.run,total:q.total}})}})};
   const j=JSON.stringify(data);if(j===liveLast)return;liveLast=j;liveNext=j;liveSend()}
 function liveSend(){if(liveBusy||!liveNext||typeof google==='undefined'||!google.script)return;const j=liveNext;liveNext=null;liveBusy=true;
-  google.script.run.withSuccessHandler(()=>{liveBusy=false;liveSend()}).withFailureHandler(()=>{liveBusy=false;if(!liveNext)liveNext=j;setTimeout(liveSend,3000)}).pushLive(JSON.stringify(Object.assign(JSON.parse(j),{pin:chPin()})))}
+  google.script.run.withSuccessHandler(()=>{liveBusy=false;liveSend()}).withFailureHandler(()=>{liveBusy=false;if(!liveNext)liveNext=j;setTimeout(liveSend,3000)}).pushLive(JSON.stringify(Object.assign(JSON.parse(j),{pin:chPin(),sentAt:Date.now()})))}
 // A roll-in is on the live board only between Start scoring and Stop scoring (or Reset).
 const riLiveOn=n=>!!(n&&P.riLive&&P.riLive[n]);
 function riSetLive(n,on){P.riLive=Object.assign({},P.riLive,{[n]:!!on});persist()}
@@ -1264,7 +1283,7 @@ function renderBoard(mode,box){mode=mode||(P.week===RI?'ri':'ro');box=box||$('cb
       // Not saved yet: show the live match, counted only through the boxes both teams have finished.
       const lv=LV&&LV[n];
       if(!done&&lv&&lv.teams&&lv.teams.length===2){const[a,b]=lv.teams,d=a.at-b.at,nm=(t,p)=>{const x=t.bowlers[p];return!x?'':x.absent?'Absent':shortName(x.name)};
-        const where=lv.done?'Final, waiting for the scorer to send':lv.N?`Through ${esc(nm(a,lv.thru.p-1))} & ${esc(nm(b,lv.thru.p-1))} · box ${lv.thru.f}`:'Starting with handicap and advantage';
+        const where=lv.done?'Final':lv.N?`Through ${esc(nm(a,lv.thru.p-1))} & ${esc(nm(b,lv.thru.p-1))} · box ${lv.thru.f}`:'Starting with handicap and advantage';
         return`<h4>${esc(n)} roll-in <span class="livetag">● Live</span></h4><div class="scroll"><table class="res cbt"><thead><tr><th>Team</th><th>Hdcp</th><th>Adv</th><th>Start</th><th>Pins</th><th>Total</th></tr></thead><tbody>${[a,b].map(t=>
           `<tr class="${(t===a?d:-d)>0?'win':''}"><td class="nm">${esc(t.team)} ${tag(t.team)}</td><td>${t.hc?'+'+t.hc:0}</td><td>${t.adv?'+'+t.adv:0}</td><td>${t.hc+t.adv}</td><td>${t.at-t.hc-t.adv}</td><td><b>${t.at}</b></td></tr>`).join('')}</tbody></table></div>
           <p class="note"><b>${d===0?'All square':`${esc(d>0?a.team:b.team)} by ${Math.abs(d)}`}</b> · ${where}</p>`}
@@ -1304,8 +1323,9 @@ function rdSetPhoto(t,k,b64){const key=rdPK(t,k);if(b64)rdPhotos[key]=b64;else d
 // The six teams: 1st and 2nd seeds from each night, plus each night's roll-in winner (from the board, or picked here).
 function rdNights(){return['Wednesday','Thursday']}
 function rdSeeds(n){return Object.keys(L.champ.teams).filter(t=>L.champ.teams[t].night===n).sort((a,b)=>L.champ.teams[a].seed-L.champ.teams[b].seed)}
-function rdWinnerFromBoard(n){if(!CB)return null;const pair=rdSeeds(n).slice(2);const g=fixNets(CB.rows.filter(r=>r.round==='Roll-In'&&pair.includes(r.team)&&r.n===1));
-  return g.length===2&&g[0].net2!==g[1].net2?(g[0].net2>g[1].net2?g[0]:g[1]).team:null}
+// The roll-in winner comes from tonight's live match once it's final (or pick it by hand on the roll-off desk).
+function rdWinnerFromBoard(n){const m=LV&&LV[n];if(!m||!m.done||!m.teams||m.teams.length!==2)return null;const[a,b]=m.teams;
+  return a.net===b.net?null:(a.net>b.net?a:b).team}
 function rdField(){const out=[];rdNights().forEach(n=>{const s=rdSeeds(n);out.push(s[0],s[1]);const w=RD.winners[n]||rdWinnerFromBoard(n);if(w)out.push(w)});return out.filter(Boolean)}
 function rdTeam(t){if(!RD.teams[t])RD.teams[t]={strings:[0,1,2].map(()=>({lineup:['','','','',''],scores:[null,null,null,null,null],read:false,sent:false}))};return RD.teams[t]}
 const rdAvg=n=>n===ABS?GHOST_AVG:(Number(avgFor(n,RO))||0);
@@ -1351,7 +1371,7 @@ function rdState(){const F=rdField();
       F.forEach(t=>{const s=rdTeam(t).strings[k];if(!s.pushed&&!s.sent)return;const n=N.o[t];
         teams[t]={lineup:s.lineup.map(x=>x===ABS?'Absent':x),avgs:s.lineup.map(x=>x&&x!==ABS&&rdAvg(x)!=null?Math.round(rdAvg(x)*10)/10:null),avgSum:Math.round(n.sum*10)/10,hc:n.hc,adv:n.adv,start:n.start,sent:!!s.sent};
         // Saved strings carry each bowler's score (and strikes/spares when read from a picture) for the TV's ticker.
-        if(s.sent){teams[t].sc=s.scores.slice();teams[t].ss=(s.stats||[]).map(z=>z?[z.st,z.sp]:null)}});
+        if(s.sent){teams[t].pins=n.pins;teams[t].net=n.net;teams[t].sc=s.scores.slice();teams[t].ss=(s.stats||[]).map(z=>z?[z.st,z.sp]:null)}});
       return{teams,ready:F.length===6&&F.every(t=>teams[t])}})}}
 function rdPush(after){if(typeof google==='undefined'||!google.script){after&&after('This page can’t reach the league server.');return}
   google.script.run.withSuccessHandler(()=>after&&after(null)).withFailureHandler(e=>after&&after(e&&e.message||String(e))).saveRolloffState(JSON.stringify(Object.assign(rdState(),{pin:chPin()})))}
@@ -1439,19 +1459,12 @@ function rdApply(t,k,r){const s=rdTeam(t).strings[k];const cols=((r.strings||[])
   slots.forEach(x=>{if(x.j!=null)return;const j=cols.findIndex((c,q)=>!used.has(q));if(j>=0){used.add(j);x.j=j}});
   s.stats=s.stats||[null,null,null,null,null];
   slots.forEach(x=>{s.scores[x.i]=x.j!=null?tot(cols[x.j]):null;if(x.j!=null){const q=bstat(fromSheet(cols[x.j]).boxes);s.stats[x.i]={st:q.st,sp:q.sp}}else s.stats[x.i]=null});s.read=true}
-function rdSend(){const k=RD.cur,F=rdField();$('rdMsg').textContent='Saving…';let left=F.length,errs=[];
-  F.forEach(t=>{const T=rdTeam(t),si=seedInfo(t)||{};
-    // Every string read so far goes in each send, because the server replaces the team's roll-off rows.
-    const strings=[0,1,2].filter(j=>j===k||T.strings[j].sent).map(j=>{const n=rdNumbers(j).o[t],s=T.strings[j];
-      return{n:j+1,lane:'',avgSum:n.sum,pins:n.pins,absent:n.absent,hc:n.hc,adv:n.adv,net:n.net,lineup:s.lineup.map(x=>x===ABS?'Absent':x)}});
-    const rows=[];
-    google.script.run.withSuccessHandler(()=>{T.strings[k].sent=true;fin()}).withFailureHandler(e=>{errs.push(t+': '+(e&&e.message||e));fin()})
-      .submitChampionship(JSON.stringify({pin:chPin(),round:'Roll-Offs',team:t,night:si.night||'',seed:si.seed||'',week:RO,strings,rows}))});
-  function fin(){if(--left)return;if(!errs.length)F.forEach(t=>{try{localStorage.removeItem(RD_PHOTO+rdPK(t,k))}catch(e){}});
-    if(!errs.length&&k<2)RD.cur=k+1;rdSave();rdRender();
-    $('rdMsg').textContent=errs.length?'Not saved: '+errs.join(' · ')+'. Tap Save again.':k<2?`String ${k+1} saved. The scoreboard shows the new standings. Set the string ${k+2} lineups next.`:'String 3 saved. The standings are final; present them when you’re ready.';
-    // The TV's live roll-off screen reads the desk too: which string is current and what's been saved.
-    if(!errs.length)rdPush(err=>{if(err)$('rdMsg').textContent+=' (The TV didn’t get the new string number: '+err+'.)'})}}
+function rdSend(){const k=RD.cur,F=rdField();$('rdMsg').textContent='Saving…';
+  // Scores go to the live board only (through the roll-off desk), not to the Sheet: the score-sheet photos are the record.
+  const was=F.map(t=>rdTeam(t).strings[k].sent);F.forEach(t=>{rdTeam(t).strings[k].sent=true});if(k<2)RD.cur=k+1;
+  rdPush(err=>{if(err){F.forEach((t,i)=>{rdTeam(t).strings[k].sent=was[i]});RD.cur=k;rdSave();rdRender();$('rdMsg').textContent='Not saved: '+err+'. Tap Save again.';return}
+    F.forEach(t=>{try{localStorage.removeItem(RD_PHOTO+rdPK(t,k))}catch(e){}});rdSave();rdRender();chLoadBoard();
+    $('rdMsg').textContent=k<2?`String ${k+1} is on the leaderboard. Set the string ${k+2} lineups next.`:'String 3 is in. The standings are final; present them when you’re ready.'})}
 
 
 
