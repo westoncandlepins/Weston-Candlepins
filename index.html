@@ -204,7 +204,7 @@ tr.team.cut td{border-bottom:2px dashed var(--gold)}
 .rdmeta{font-size:12px;color:var(--muted);margin:4px 0 6px}.rdmeta b{color:var(--ink)}
 .rdl{width:100%;border-collapse:collapse}.rdl td,.rdl th{padding:3px 2px;font-size:13px}.rdl th{text-align:left;color:var(--muted);font-size:11px;text-transform:uppercase}
 .rdl td:first-child{width:16px;color:var(--muted)}.rdl select{width:100%;font-size:14px}.rdl .num{text-align:right;width:68px}.rdl input{width:60px;font-size:16px;text-align:right;padding:5px}
-.rdph{display:flex;align-items:center;gap:10px;margin-top:8px}.rdph img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.rdph{display:flex;align-items:center;gap:10px;margin-top:8px}.ripc{margin-top:16px}.ripcteam{padding:10px 0;border-top:1px solid var(--line)}.ripct{margin-top:8px}.ripct tr.bad td{color:#ff7b7b;font-weight:700}.note.pcok{color:#5cc28a}.note.pcbad{color:#ffb347}.rdph img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .btnlike{display:inline-block;padding:9px 14px;border-radius:10px;font:700 14px var(--body);cursor:pointer}label.gold.btnlike{background:var(--gold);color:#1b1404}label.ghost.btnlike{border:1px solid var(--line);color:var(--accent)}
 .rdfoot{display:grid;gap:8px;margin:14px 0}
 #viewChamp.locked>:not(#chLock){display:none!important}
@@ -1309,7 +1309,7 @@ function rdWinnerFromBoard(n){if(!CB)return null;const pair=rdSeeds(n).slice(2);
 function rdField(){const out=[];rdNights().forEach(n=>{const s=rdSeeds(n);out.push(s[0],s[1]);const w=RD.winners[n]||rdWinnerFromBoard(n);if(w)out.push(w)});return out.filter(Boolean)}
 function rdTeam(t){if(!RD.teams[t])RD.teams[t]={strings:[0,1,2].map(()=>({lineup:['','','','',''],scores:[null,null,null,null,null],read:false,sent:false}))};return RD.teams[t]}
 const rdAvg=n=>n===ABS?GHOST_AVG:(Number(avgFor(n,RO))||0);
-const rdRoster=t=>(L.teams[t]?L.teams[t].bowlers.map(b=>b.name):[]).sort();
+const rdRoster=t=>(L.teams[t]?L.teams[t].bowlers.map(b=>b.name):[]).sort((a,b)=>rdAvg(b)-rdAvg(a)||a.localeCompare(b));
 function rdSum(t,k){return rdTeam(t).strings[k].lineup.reduce((a,n)=>a+(n?rdAvg(n):GHOST_AVG),0)}
 const rdLineupOk=(t,k)=>{const l=rdTeam(t).strings[k].lineup;const real=l.filter(n=>n&&n!==ABS);return l.every(Boolean)&&new Set(real).size===real.length};
 function rdNumbers(k){const F=rdField(),ok=F.filter(t=>rdLineupOk(t,k)),max=ok.length?Math.max(...ok.map(t=>rdSum(t,k))):0;
@@ -1531,6 +1531,7 @@ function chRenderRI(){const box=$('chRI');
   box.innerHTML=`<div class="controls" style="margin:0 0 8px"><button class="ghost" id="chAll">‹ Both roll-ins</button></div><h2 class="rdtitle">${chNight} roll-in</h2>
     <p class="note">Open each team and set its five bowlers in order. Then start scoring; you’ll flip between the two teams as they bowl.</p>
     ${pair.map(t=>riCard(t)).join('')}
+    ${started?riPCBlock(pair):''}
     <div class="rdfoot">
       <div class="lvstate ${riLiveOn(chNight)?'on':''}">${riLiveOn(chNight)?'● On the live leaderboard':'Not on the live leaderboard'}</div>
       <button class="gold" id="chGo" ${ready?'':'disabled'}>${riLiveOn(chNight)?'Back to scoring ›':started?'Resume scoring ›':'Start scoring ›'}</button>${ready?'':'<div class="msg">Set all five bowlers for both teams first.</div>'}
@@ -1539,6 +1540,8 @@ function chRenderRI(){const box=$('chRI');
       ${LV&&LV[chNight]&&!riLiveOn(chNight)?`<button class="ghost" id="chLvClr">Clear the ${chNight} roll-in from the live board</button>`:''}
       <div class="msg" id="chLvMsg">${LV&&LV[chNight]&&!riLiveOn(chNight)?`The live board still shows a ${chNight} roll-in. Clear it, or tap Start scoring to put this one up.`:''}</div></div>`;
   $('chAll').onclick=()=>{chNight=null;chRenderRI()};
+  box.querySelectorAll('[data-ripc]').forEach(x=>x.onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const t=x.dataset.ripc;
+    try{riPC[t]={ph:await shrink(f)};riPCRead(t)}catch(err){riPC[t]={err:err.message};chRenderRI()}});
   const lc=$('chLvClr');if(lc)lc.onclick=()=>{lc.disabled=true;$('chLvMsg').textContent='Clearing…';const n=chNight;
     liveClear(n,err=>{if(err){lc.disabled=false;$('chLvMsg').textContent='Not cleared: '+err}else{chRenderRI();chDrawBoard()}})};
   box.querySelectorAll('[data-cho]').forEach(x=>x.onclick=()=>{const t=x.dataset.cho;chOpen=chOpen===t?null:t;chRenderRI()});
@@ -1551,18 +1554,36 @@ function chRenderRI(){const box=$('chRI');
   const rs=$('chReset');if(rs)rs.onclick=()=>{if(!rs.classList.contains('armed')){rs.classList.add('armed');rs.textContent='Tap again: clears both lineups, every box and any saved roll-in scores';
       setTimeout(()=>{if(rs.isConnected){rs.classList.remove('armed');rs.textContent='Reset this roll-in (lineups and scores)'}},5000);return}
     const n=chNight;rs.disabled=true;$('chLvMsg').textContent='Resetting…';
-    pair.forEach(t=>{const m=P.matches[t+'|'+RI];if(m){m.strings=[newString()];m.cur=0}});riSetLive(n,false);persist();
+    pair.forEach(t=>{delete riPC[t];const m=P.matches[t+'|'+RI];if(m){m.strings=[newString()];m.cur=0}});riSetLive(n,false);persist();
     let left=2;const errs=[];const fin=e=>{if(e)errs.push(e);if(--left)return;chRenderRI();chDrawBoard();chLoadBoard();
       $('chLvMsg').textContent=errs.length?'Reset on this phone, but: '+errs.join(' · '):`${n} roll-in reset. Set the lineups and start again.`};
     liveClear(n,fin);
     google.script.run.withSuccessHandler(()=>fin(null)).withFailureHandler(e=>fin(e&&e.message||String(e)))
       .resetChampionship(JSON.stringify({round:'Roll-In',teams:pair,pin:chPin()}))}}
+// Picture score check: an optional photo of each team's pencil sheet, read and compared bowler by bowler with the live scores.
+let riPC={};
+function riPCBlock(pair){return`<section class="ripc"><h3 class="rdst">Picture score check</h3><p class="note">Optional. Snap each team’s pencil sheet to confirm it matches the live scores. Nothing is changed or saved.</p>${pair.map(t=>{const c=riPC[t]||{};
+  const all=c.res&&c.res.every(r=>r.ok);
+  const res=c.res?`<table class="res ripct"><thead><tr><th>Bowler</th><th>Live</th><th>Sheet</th><th></th></tr></thead><tbody>${c.res.map(r=>`<tr class="${r.ok?'':'bad'}"><td class="nm">${esc(r.name)}</td><td>${r.live}</td><td>${r.pic??'—'}</td><td>${r.ok?'✓':'✗'}</td></tr>`).join('')}</tbody></table><p class="note ${all?'pcok':'pcbad'}">${all?'✓ Every score matches the live scores.':'✗ Some scores don’t match. Check those boxes against the sheet.'}</p>`:'';
+  return`<div class="ripcteam"><div class="rdph"><b>${esc(t)}</b>${c.ph?`<img src="data:image/jpeg;base64,${c.ph}" alt="${esc(t)} score sheet">`:''}<label class="${c.ph?'ghost':'gold'} btnlike">${c.ph?'Retake':'📷 Picture check'}<input type="file" accept="image/*" capture="environment" data-ripc="${esc(t)}" hidden></label>${c.busy?'<span class="note">Reading… 10–30 seconds</span>':''}</div>${c.err?`<p class="note pcbad">${esc(c.err)}</p>`:''}${res}</div>`}).join('')}</section>`}
+function riPCRead(t){const c=riPC[t];c.busy=true;chRenderRI();
+  const s=riSheet(t),names=[...new Set(Object.values(L.teams).flatMap(x=>x.bowlers.map(b=>b.name)))],roster=s.lineup.filter(b=>b.name&&!isAbsent(b)).map(b=>b.name);
+  const done=()=>{c.busy=false;if(chTab==='ri'&&chNight)chRenderRI()};
+  google.script.run.withSuccessHandler(txt=>{try{c.res=riPCCompare(t,JSON.parse(txt))}catch(e){c.err=e.message}done()})
+    .withFailureHandler(e=>{c.err='Couldn’t read the picture: '+(e&&e.message||e);done()})
+    .readScoresheet(JSON.stringify({image:c.ph,team:t,opponent:riPair(chNight).find(x=>x!==t)||'',week:RI,string:1,roster,names}))}
+function riPCCompare(t,r){const s=riSheet(t),cols=((r.strings||[]).find(g=>g&&(g.bowlers||[]).length)||{bowlers:[]}).bowlers.filter(x=>!x.absent);
+  if(!cols.length)throw new Error('No scores found on the picture. Retake it with the whole sheet in view.');
+  const slots=s.lineup.map((b,i)=>({n:b.name,i})).filter(x=>x.n&&!isAbsent(s.lineup[x.i])),used=new Set();
+  slots.forEach(x=>{let best=-1,bs=59;cols.forEach((c,j)=>{if(used.has(j))return;const sc=nameScore(c.name,x.n);if(sc>bs){bs=sc;best=j}});if(best>=0){used.add(best);x.j=best}});
+  slots.forEach(x=>{if(x.j!=null)return;const j=cols.findIndex((c,q)=>!used.has(q));if(j>=0){used.add(j);x.j=j}});
+  return slots.map(x=>{const live=bstat(s.boxes[x.i]).total,pic=x.j!=null?bstat(fromSheet(cols[x.j]).boxes).total:null;return{name:x.n,live,pic,ok:pic===live}})}
 function riCard(t){const s=riSheet(t),si=seedInfo(t)||{},open=chOpen===t,n=riSet(t),lk=s.saved||hasBoxes(s);
   const sum=s.lineup.reduce((a,b)=>a+(b.name?Number(b.avg)||0:0),0);
   const head=`<button class="chhead" data-cho="${esc(t)}" aria-expanded="${open}"><span class="chn">${esc(t)}</span><span class="tag2">${ordinal(si.seed||0)} seed${advFor(t,RI)?' · +5':''}</span>
     <span class="chst"><i class="${n===5?'ok':''}">Lineup ${n}/5</i>${n===5?`<i>Avg ${fmt(sum)}</i>`:''}</span><span class="chv">${open?'▴':'▾'}</span></button>`;
   if(!open)return`<article class="rdcard chcard">${head}</article>`;
-  const names=(L.teams[t]?L.teams[t].bowlers.map(b=>b.name):[]).sort(),taken=s.lineup.map(b=>b.name);
+  const ra=x=>Number(avgFor(x,RI))||0,names=(L.teams[t]?L.teams[t].bowlers.map(b=>b.name):[]).sort((a,b)=>ra(b)-ra(a)||a.localeCompare(b)),taken=s.lineup.map(b=>b.name);
   return`<article class="rdcard chcard open">${head}<table class="rdl"><tbody>${s.lineup.map((b,i)=>`<tr><td>${i+1}</td><td><select data-chl="${esc(t)}|${i}" ${lk?'disabled':''}><option value="">— choose bowler —</option>${names.map(x=>chOpt(x,b.name,taken,`(${fmt(Number(avgFor(x,RI))||0)})`)).join('')}<option value="${ABS}" ${b.name===ABS?'selected':''}>Absent (75 avg, −7 pins)</option></select></td></tr>`).join('')}</tbody></table>
     ${lk?'<p class="note">Scoring has started, so the lineup is locked.</p>':''}<button class="ghost chdone" data-cho="${esc(t)}">Done ▴</button></article>`}
 
