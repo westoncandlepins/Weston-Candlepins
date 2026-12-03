@@ -493,7 +493,11 @@ function roModel(){const S=RO||{},rows=((ROB&&ROB.rows)||[]).filter(r=>r.round==
   const saved=[1,2,3].map(n=>{const g=rows.filter(r=>r.n===n&&teams.includes(r.team));if(!g.length)return null;
     const max=Math.max(...g.map(r=>Number(r.avgSum)||0)),o={};
     g.forEach(r=>{const hc=Math.round((max-(Number(r.avgSum)||0))*.85),adv=Number(r.adv)||0;o[r.team]={pins:Number(r.pins)||0,hc,adv,net:(Number(r.pins)||0)+hc+adv}});
-    const p=points(Object.keys(o).map(t=>({team:t,v:o[t].net})));Object.keys(o).forEach(t=>o[t].pts=p.get(t));return{o,full:teams.every(t=>o[t])}});
+    const full=teams.every(t=>o[t]);
+    // String 3 stays hidden until all six teams are saved, so the final scores never trickle onto the TV one team at a
+    // time; once the last one lands the screen goes straight to the dark "Final Standings" card for the reveal.
+    if(n===3&&!full)return null;
+    const p=points(Object.keys(o).map(t=>({team:t,v:o[t].net})));Object.keys(o).forEach(t=>o[t].pts=p.get(t));return{o,full}});
   const through=saved.filter(x=>x&&x.full).length;
   // The string being set up now: lineups saved on the phone, not scored yet.
   const cur=Math.min(Number(S.cur)||0,2),ls=(S.strings||[])[cur],pending=!saved[cur]||!saved[cur].full?cur:null;

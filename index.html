@@ -1478,7 +1478,9 @@ function rdSend(){const k=RD.cur,F=rdField();$('rdMsg').textContent='Saving…';
     if(!errs.length&&k<2)RD.cur=k+1;rdSave();rdRender();
     $('rdMsg').textContent=errs.length?'Not saved: '+errs.join(' · ')+'. Tap Save again.':k<2?`String ${k+1} saved. The scoreboard shows the new standings. Set the string ${k+2} lineups next.`:'String 3 saved. The standings are final; present them when you’re ready.';
     // The TV's live roll-off screen reads the desk too: which string is current and what's been saved.
-    if(!errs.length)rdPush(err=>{if(err)$('rdMsg').textContent+=' (The TV didn’t get the new string number: '+err+'.)'})}}
+    if(!errs.length)rdPush(err=>{if(err)$('rdMsg').textContent+=' (The TV didn’t get the new string number: '+err+'.)'})
+    // String 3 saved: go straight to presenting the final standings.
+    if(!errs.length&&k===2){const pr=document.querySelector('.rdpresent');if(pr)pr.scrollIntoView({block:'start',behavior:'smooth'})}}}
 
 
 
