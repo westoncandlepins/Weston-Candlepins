@@ -184,6 +184,8 @@ tr.show td{animation:flip .7s ease both}
 
 /* Champion */
 .champ{text-align:center;position:relative}
+.tagline{font:600 2.4vh/1.3 var(--display);letter-spacing:.32em;text-transform:uppercase;color:var(--gold);margin-top:5vh;opacity:.9}.tagline.below{text-align:center;margin-top:4vh}
+.mchamp .mtag,.mtag{background:none!important;border:0!important;padding:0!important;font:600 11px/1.4 var(--display);letter-spacing:.22em;text-transform:uppercase;color:var(--gold);text-align:center;margin-top:16px}
 .champ .eyebrow{font:600 3.4vh/1 var(--display);letter-spacing:.5em;color:var(--gold);text-transform:uppercase}
 .champ .big{font:700 20vh/.9 var(--display);text-transform:uppercase;margin:3vh 0 2vh;background:linear-gradient(180deg,#fff3d1,var(--gold) 55%,var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent;animation:pop 1.1s cubic-bezier(.2,1.4,.4,1) both}
 .champ .line{font:600 4vh/1.3 var(--display);letter-spacing:.06em;text-transform:uppercase}
@@ -324,7 +326,7 @@ function teamCell(t,extra,rank,cls){const s=seedOf(t);return`<div class="team">$
 function renderTV(){const tv=$('tv'),d=st.shown;stopConfetti();tv.classList.remove('two');if(st.screen!=='roLive')tickerSet(null);
   if(LIVE_SCREENS[st.screen]){renderLive(true);return}
   if(st.screen==='roLive'){roRender(true);return}
-  if(st.screen==='title'){tv.innerHTML=frame('Championship Night',`<div class="title"><div class="eyebrow">2026 Season</div><div class="big">Team<br>Championship</div><div class="sub">Roll-in · Roll-offs · ${esc(st.date)}</div></div>`);return}
+  if(st.screen==='title'){tv.innerHTML=frame('Championship Night',`<div class="title"><div class="eyebrow">2026 Season</div><div class="big">Team<br>Championship</div><div class="sub">Roll-in · Roll-offs · ${esc(st.date)}</div><div class="tagline">The World’s Premier Private Candlepin Club</div></div>`);return}
   if(st.screen==='rollin'){
     tv.innerHTML=frame('The Roll-In',`<div class="duo">${NIGHTS.map(n=>{const R=rollIn(d,n);
       return`<div><h2>${n}</h2><table class="sb"><thead><tr><th>Team</th><th>Pins</th><th>Hdcp</th><th>Adv</th><th>Net</th></tr></thead><tbody>${R.rows.map(x=>{const win=R.win===x.team;
@@ -347,7 +349,7 @@ function renderTV(){const tv=$('tv'),d=st.shown;stopConfetti();tv.classList.remo
     tv.innerHTML=frame(reveal?'Final Standings':'Roll-Off Standings',body,reveal?'':lbl);return}
   if(st.screen==='champion'){const R=rollOffs(d),c=R.rows[0];
     tv.innerHTML=frame('Champions',c?`<div class="champ"><div class="eyebrow">2026 Team Champions</div><div class="big">Team ${esc(c.team)}</div>
-      <div class="line"><span>${ptsF(c.pts)}</span> points · <span>${c.total??c.partial}</span> total net pins</div><div class="sub">Weston Golf Club Men’s Candlepin · ${esc(st.date)}</div></div>`:'<div class="wait">No scores yet.</div>');
+      <div class="line"><span>${ptsF(c.pts)}</span> points · <span>${c.total??c.partial}</span> total net pins</div><div class="sub">Weston Golf Club Men’s Candlepin · ${esc(st.date)}</div><div class="tagline">The World’s Premier Private Candlepin Club</div></div>`:'<div class="wait">No scores yet.</div>');
     if(c)startConfetti();return}}
 
 /* ---------- confetti for the champion ---------- */
@@ -464,7 +466,7 @@ function matchHTML(n,m,compact){
 function renderLive(first){const ns=liveNight(),tv=$('tv');if(first)livePoll();
   const ms=ns.map(n=>LIVE&&LIVE[n]),both=ns.length>1;tv.classList.toggle('two',both);const allFin=ms.every(m=>m&&m.done);
   const head=`<div class="top"><div><div class="club">Weston Golf Club · Men’s Candlepin</div><h1>${both?'The Roll-Ins':ns[0]+' Roll-In'} ${allFin?'<span class="final">Final</span>':(both?'':(ms[0]?'<span class="live">● Live</span>':''))}</h1></div><div class="when">${esc(st.title)}<br>${esc(st.date)}</div></div>`;
-  if(!both&&!ms[0]){tv.innerHTML=head+`<div class="stage"><div class="title"><div class="sub">${liveErr||'Waiting for the scorer to start the roll-in…'}</div></div></div>`;return}
+  if(!both&&!ms[0]){tv.innerHTML=head+`<div class="stage"><div class="title"><div class="sub">${liveErr||'Waiting for the scorer to start the roll-in…'}</div><div class="tagline">The World’s Premier Private Candlepin Club</div></div></div>`;return}
   const ages=ms.filter(m=>m&&!m.done&&LIVE.now&&m.at).map(m=>Math.max(0,Math.round((LIVE.now-m.at)/1000))),age=ages.length?Math.min(...ages):null;
   // Both-matches screen with only one match started: show that one full size until the other begins.
   const onlyOne=both&&ms.filter(Boolean).length===1,oi=ms.findIndex(Boolean),waitN=onlyOne?ns[1-oi]:null;
@@ -517,7 +519,7 @@ function roRender(first){if(first){roSig='';roPoll()}const tv=$('tv'),M=roModel(
   const n=M.rows.length,rv=M.reveal;
   if(rv>=6&&M.rows[0]){const c=M.rows[0];
     tv.innerHTML=frame('Champions',`<div class="champ"><div class="eyebrow">2026 Team Champions</div><div class="big">Team ${esc(c.team)}</div>
-      <div class="line"><span>${ptsF(c.pts)}</span> points · <span>${c.netSum}</span> total net pins</div><div class="sub">Weston Golf Club Men’s Candlepin · ${esc(st.date)}</div></div>`);
+      <div class="line"><span>${ptsF(c.pts)}</span> points · <span>${c.netSum}</span> total net pins</div><div class="sub">Weston Golf Club Men’s Candlepin · ${esc(st.date)}</div><div class="tagline">The World’s Premier Private Candlepin Club</div></div>`);
     startConfetti();roLastRev=rv;return}
   // Reveal steps: 1 = 6th … 4 = 3rd, 5 = the champion and 2nd place together.
   const revealing=M.through===3&&rv>0,shownFrom=rv>=5?0:n-Math.min(rv,n),fresh=revealing&&rv!==roLastRev,lastFrom=roLastRev>=5?0:n-Math.min(roLastRev,n);roLastRev=rv;
@@ -535,10 +537,10 @@ function roRender(first){if(first){roSig='';roPoll()}const tv=$('tv'),M=roModel(
   const lbl=M.through===3?(revealing?(rv>=5?'Final standings':`Revealing · ${['6th','5th','4th','3rd'][rv-1]} place`):'Final · waiting to reveal'):
     M.hasStarts?`String ${P+1} lineups set`:M.through?`After string ${M.through}`:'Waiting for string 1 lineups';
   const h1=revealing?'Final Standings':M.through===3?'Roll-Offs <span class="final">Final</span>':'Roll-Offs <span class="live">● Live</span>';
-  tv.innerHTML=frame(h1,body,lbl+(roErr?' · '+esc(roErr):' · updates by itself'));tickerSet(roTicker(M));
+  tv.innerHTML=frame(h1,body+(!M.through&&!revealing?'<div class="tagline below">The World’s Premier Private Candlepin Club</div>':''),lbl+(roErr?' · '+esc(roErr):' · updates by itself'));tickerSet(roTicker(M));
   if(revealing&&rv>=5&&fresh)startConfetti();
   // The final table stays hidden until the reveal starts, so the result isn't given away early.
-  if(M.through===3&&rv===0)tv.querySelector('.stage').innerHTML=`<div class="title"><div class="eyebrow">2026 Team Championship</div><div class="big">Final<br>Standings</div><div class="sub">All three strings are in</div></div>`}
+  if(M.through===3&&rv===0)tv.querySelector('.stage').innerHTML=`<div class="title"><div class="eyebrow">2026 Team Championship</div><div class="big">Final<br>Standings</div><div class="sub">All three strings are in</div><div class="tagline">The World’s Premier Private Candlepin Club</div></div>`}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&st.screen==='roLive')roPoll()});
 
 /* ---------- roll-offs ticker: an ESPN-style crawl along the bottom of Roll-offs LIVE ----------
@@ -606,8 +608,8 @@ function mobMatch(n,m){
     ${grid(a)}${grid(b)}</section>`}
 function mobRO(){const M=roModel(),n=M.rows.length,rv=M.reveal,P=M.pending;
   if(rv>=6&&M.rows[0]){const c=M.rows[0];
-    return`<section class="mcard mchamp"><div class="mey">2026 Team Champions</div><div class="mbig">Team ${esc(c.team)}</div><div class="msub">${ptsF(c.pts)} points · ${c.netSum} total net pins</div></section>`}
-  if(M.through===3&&rv===0)return`<section class="mcard mchamp"><div class="mey">2026 Team Championship</div><div class="mbig">Final Standings</div><div class="msub">All three strings are in. The reveal is coming up.</div></section>`;
+    return`<section class="mcard mchamp"><div class="mey">2026 Team Champions</div><div class="mbig">Team ${esc(c.team)}</div><div class="msub">${ptsF(c.pts)} points · ${c.netSum} total net pins</div><div class="mtag">The World’s Premier Private Candlepin Club</div></section>`}
+  if(M.through===3&&rv===0)return`<section class="mcard mchamp"><div class="mey">2026 Team Championship</div><div class="mbig">Final Standings</div><div class="msub">All three strings are in. The reveal is coming up.</div><div class="mtag">The World’s Premier Private Candlepin Club</div></section>`;
   const revealing=M.through===3&&rv>0,from=rv>=5?0:n-Math.min(rv,n);
   const lbl=revealing?(rv>=5?'Final standings':`Revealing · ${ORD[6-rv]} place`):M.through===3?'Final':M.hasStarts?`String ${P+1} lineups set`:M.through?`After string ${M.through}`:'Waiting for string 1 lineups';
   return`<section class="mcard"><div class="mhead"><span>Roll-offs</span>${revealing||M.through===3?'<i class="mfinal">Final</i>':'<i class="mlive">● Live</i>'}</div><div class="msubh">${lbl}</div>
@@ -620,7 +622,7 @@ function mobRO(){const M=roModel(),n=M.rows.length,rv=M.reveal,P=M.pending;
 function mobRender(roOn,lv){mobLast={roOn,lv};if(!mobLayout())return;
   const html=`<header class="mtop"><div class="mclub">Weston Golf Club · Men’s Candlepin</div><h1>${esc(st.title||'Championship Night')}</h1><div class="mdate">${esc(st.date||'')}</div></header>`+
     (roOn?mobRO():lv&&(lv.Wednesday||lv.Thursday)?['Wednesday','Thursday'].filter(n=>lv[n]||(lv.Wednesday||lv.Thursday)).map(n=>mobMatch(n,lv[n])).join(''):
-      `<section class="mcard"><p class="mwaitp">Nothing is being scored yet. The roll-ins show here as soon as the scorer starts, then the roll-offs.</p></section>`)+
+      `<section class="mcard"><p class="mwaitp">Nothing is being scored yet. The roll-ins show here as soon as the scorer starts, then the roll-offs.</p><div class="mtag">The World’s Premier Private Candlepin Club</div></section>`)+
     `<footer class="mfoot">Updates by itself${roErr||liveErr?' · reconnecting…':''}</footer>`;
   if(html===mobSig)return;const firstChamp=/class="mcard mchamp"><div class="mey">2026 Team Champions/.test(html)&&!/2026 Team Champions/.test(mobSig);mobSig=html;if(firstChamp)startConfetti();const keep=[...document.querySelectorAll('#mob details')].map(d=>d.open);$('mob').innerHTML=html;
   document.querySelectorAll('#mob details').forEach((d,i)=>{if(keep[i]!=null&&keep.length===document.querySelectorAll('#mob details').length)d.open=keep[i]})}

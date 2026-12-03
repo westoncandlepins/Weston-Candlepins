@@ -1029,6 +1029,9 @@ const B=(m,t)=>({m,t,b1:null,b12:null,e1:null,ex:null});
 // On WGC sheets an X adds exactly 10 (a ten-box, all ten in three balls); an X that adds more is scored as a strike.
 // On a strike or spare some scorers write just the bonus (2); the club key writes the whole box value, 10 + bonus (15, 16, 18).
 // Turn either into the bonus. A written 10 is ambiguous (bonus 0 by the key, or bonus 10): the running totals decide when present.
+// Box 1 shorthand: scorers often leave the left half of box 1 blank (or put a dash) and write only the running total,
+// which for box 1 is the same number. A blank or 0 on the left next to a total on the right means those pins, not zero.
+function box1Fix(src){const x=src[0];if(!x||MK(x.mark)||!Number.isFinite(x.run)||x.run>10)return;if(!Number.isFinite(x.pins)||x.pins===0)x.pins=x.run}
 function normBonus(src){src.forEach((x,f)=>{if(!x)return;const m=MK(x.mark);if((m!=='/'&&m!=='S')||!Number.isFinite(x.pins))return;
     const max=m==='S'?20:10,p=x.pins,asBonus=p<=max?p:null,asValue=p>=10&&p-10<=max?p-10:null;
     if(asBonus==null&&asValue==null)return;if(asBonus==null){x.pins=asValue;return}if(asValue==null)return;
@@ -1042,7 +1045,7 @@ function convertSheet(row){const src=(row.boxes||[]).slice(0,10).map(x=>Object.a
   let misfit=0;
   src.forEach((x,f)=>{if(!x||!MK(x.mark)||MK(x.mark)==='X'||!Number.isFinite(x.run))return;const prev=f?src.slice(0,f).reverse().find(y=>y&&Number.isFinite(y.run)):null;
     if(x.run<=10||(prev&&x.run-prev.run<10)){if(!Number.isFinite(x.pins))x.pins=x.run;x.run=null}});
-  normBonus(src);
+  box1Fix(src);normBonus(src);
   const runs=src.map(x=>x&&Number.isFinite(x.run)?x.run:null),useRuns=runs.filter(v=>v!=null).length>=3;
   const diff=f=>!useRuns||runs[f]==null?null:f===0?runs[0]:runs[f-1]==null?null:runs[f]-runs[f-1];
   const bad=(f,t)=>{flags.add(f);if(t)notes.push(t)};
@@ -1444,7 +1447,7 @@ function rdReadAll(){const k=RD.cur,F=rdField().filter(t=>rdPhotos[rdPK(t,k)]);i
 // A second, independent add-up of the boxes as written: a ten-box (X) is 10, a strike or spare is 10 plus the
 // bonus written beside the shading, any other box is its pins. It ignores the scorer's running totals, so pencil
 // math errors show up as a difference.
-function boxSum(row){const b=(row.boxes||[]).slice(0,10).map(x=>x&&Object.assign({},x));if(b.length<10)return null;normBonus(b);let t=0;
+function boxSum(row){const b=(row.boxes||[]).slice(0,10).map(x=>x&&Object.assign({},x));if(b.length<10)return null;box1Fix(b);normBonus(b);let t=0;
   for(let f=0;f<10;f++){const x=b[f];if(!x)return null;const m=MK(x.mark);let p=Number.isFinite(x.pins)?x.pins:null;
     if(p==null&&f===0&&Number.isFinite(x.run))p=m&&m!=='X'?(x.run<=10?x.run:x.run-10):m==='X'?null:x.run;
     if(m==='X'){t+=10;continue}
