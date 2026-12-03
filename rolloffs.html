@@ -437,7 +437,8 @@ let LIVE=null,liveErr='',liveTimer=null,liveAsk=false;
 const LIVE_SCREENS={liveBoth:['Wednesday','Thursday'],liveW:['Wednesday'],liveT:['Thursday']};
 function liveNight(){return LIVE_SCREENS[st.screen]||null}
 function livePoll(){clearTimeout(liveTimer);if(!liveNight()||document.body.classList.contains('control'))return;
-  if(!liveAsk){liveAsk=true;apiCall('getLive').then(d=>{LIVE=d;liveErr=''})
+  if(!liveAsk){liveAsk=true;fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:'getLive',arg:''}),redirect:'follow'})
+    .then(r=>r.json()).then(d=>{if(!d.ok)throw new Error(d.error||'error');LIVE=JSON.parse(d.result);liveErr=''})
     .catch(e=>{liveErr='Can’t reach the app right now. Retrying…'}).finally(()=>{liveAsk=false;if(liveNight())renderLive(false)})}
   liveTimer=setTimeout(livePoll,4000)}
 // One match: scorebug (both teams' like-for-like scores, the lead and where they are) over both scorecards.
@@ -478,25 +479,8 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
    running total with them; once the string is saved, the new standings. After string 3 the phone walks the final
    standings on from 6th place to 1st, then crowns the champion. */
 let RO=null,ROB=null,roErr='',roTimer=null,roAsk=false,roSig='',roLastRev=0;
-/* Live-only leaderboard (Dec 2026): the board shows only what the app is doing tonight. It never reads scores saved
-   to the Sheet. Roll-ins come from the live match the scorer's phone pushes after Start scoring; roll-offs come from the
-   commissioner's roll-off desk (lineups → handicaps → each string's scores). Anything not touched for 8 hours
-   (old tests) is ignored, so nothing carries forward. */
-const LB_MAX_AGE=8*3600e3;
-function lbFreshRO(t){let s;try{s=JSON.parse(t)}catch(e){return t}if(!s||typeof s!=='object')return t;
-  return!s.savedAt||Date.now()-s.savedAt>LB_MAX_AGE?JSON.stringify({now:s.now||Date.now()}):t}
-function lbFreshLive(t){let s;try{s=JSON.parse(t)}catch(e){return t}if(!s||typeof s!=='object')return t;
-  Object.keys(s).forEach(k=>{const m=s[k];if(!m||typeof m!=='object'||!Array.isArray(m.teams))return;const w=Number(m.sentAt)||(Number(m.at)>1e12?Number(m.at):0);
-    if(w&&Date.now()-w>LB_MAX_AGE)s[k]=null});return JSON.stringify(s)}
-function lbBoardFromDesk(t){let s={};try{s=JSON.parse(lbFreshRO(t))||{}}catch(e){}const rows=[],F=s.field||[];
-  (s.strings||[]).forEach((g,k)=>{if(!g||!g.teams)return;Object.keys(g.teams).forEach(team=>{const x=g.teams[team];
-    if(!x||!x.sent||x.pins==null)return;const f=F.find(y=>y.team===team)||{},pins=Number(x.pins)||0,adv=Number(x.adv)||0,hc=Number(x.hc)||0;
-    rows.push({round:'Roll-Offs',team,night:f.night||'',seed:f.seed||'',n:k+1,avgSum:Number(x.avgSum)||0,pins,hc,adv,net:x.net!=null?Number(x.net):pins+hc+adv})})});
-  return JSON.stringify({rows,updated:new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})})}
-const apiRaw=(fn)=>fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,arg:''}),redirect:'follow'})
-  .then(r=>r.json()).then(d=>{if(!d.ok)throw new Error(d.error||'error');return d.result});
-const apiCall=(fn)=>(fn==='getChampionshipBoard'?apiRaw('getRolloffState').then(lbBoardFromDesk)
-  :apiRaw(fn).then(t=>fn==='getLive'?lbFreshLive(t):fn==='getRolloffState'?lbFreshRO(t):t)).then(t=>JSON.parse(t));
+const apiCall=(fn)=>fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,arg:''}),redirect:'follow'})
+  .then(r=>r.json()).then(d=>{if(!d.ok)throw new Error(d.error||'error');return JSON.parse(d.result)});
 function roPoll(){clearTimeout(roTimer);if(st.screen!=='roLive'||document.body.classList.contains('control'))return;
   if(!roAsk){roAsk=true;Promise.all([apiCall('getRolloffState'),apiCall('getChampionshipBoard')])
     .then(([a,b])=>{RO=a;ROB=b;roErr=''}).catch(()=>{roErr='Can’t reach the app right now. Retrying…'})
