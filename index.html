@@ -633,7 +633,9 @@ function champMatch(team,week){const si=seedInfo(team);if(!si||!L.champ.date)ret
 function advFor(team,week){const si=seedInfo(team);if(!si)return 0;if(week===RO)return si.adv||0;if(week===RI)return si.seed===3?5:0;return 0}
 const adv=()=>isChamp()?advFor(P.team,P.week):0;
 function matchFor(team,week){if(week>=RI)return champMatch(team,week);return L.schedule.find(r=>r.week===week&&(r.home===team||r.away===team))}
-function avgFor(name,week){const a=L.averages[name];if(a){const v=a[Math.min(week,8)-1]??a[8];if(v!=null)return v}
+// Commissioner's corrections for Championship Night (roll-in and roll-offs only).
+const CH_AVG_FIX={'Alex Cobb':90};
+function avgFor(name,week){if(week>=RI&&CH_AVG_FIX[name]!=null)return CH_AVG_FIX[name];const a=L.averages[name];if(a){const v=a[Math.min(week,8)-1]??a[8];if(v!=null)return v}
   for(const t in L.teams){const b=L.teams[t].bowlers.find(x=>x.name===name);if(b)return b.start}return GHOST_AVG}
 function roster(){const t=L.teams[P.team];return(t?t.bowlers.map(b=>({name:b.name,avg:avgFor(b.name,P.week)})):[]).concat(M?M.subs:[])}
 function defaultWeek(){const weeks=[...new Set(L.schedule.map(r=>r.week))].sort((a,b)=>a-b);
