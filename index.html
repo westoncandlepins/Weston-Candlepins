@@ -1868,6 +1868,8 @@ function loadRecap(fresh){if(typeof google==='undefined'||rcBusy)return;
 const CH_RECAP={on:true,date:'Thursday, December 3',
   // Roll-in tiebreak: one extra box per bowler, team total vs team total.
   tiebreak:{Cobb:{over:'Lucas',w:46,l:45}},
+  // Scoresheet corrections the recap's standings use: Irish String 2 was sent as 440, the sheet adds to 436.
+  adjust:{Irish:{2:-4}},
   // Written from the Week 9 export (actual pins, before handicap).
   riStars:{Wednesday:'Andrew Maher’s 99 paced Cobb, and Jon Lucas answered with a 97 for Lucas.',
     Thursday:'Seth Bancroft (107) and Mike Buckley (104) carried Nelson, while Patrick Cunningham’s 96 led Dailey.'},
@@ -1886,8 +1888,9 @@ const CH_RECAP={on:true,date:'Thursday, December 3',
       ['Craig Smith','108 (Roll-off 3)'],['Brian Black','108 (Roll-off 3)'],['Alex Cobb','107 (Roll-off 2)'],['Kyle Cox','104 (Roll-off 3)'],
       ['Mike Buckley','104 (Roll-in)'],['Nate Ott','102 (Roll-off 3)'],['John Batter','102 (Roll-off 2)'],['Henrik Andersen','101 (Roll-off 1)']]}],
   // {Irish} and {Nelson} are filled in with each team's final points as presented.
-  note:'A post-event review found Team Irish’s String 2 was recorded 4 pins high (440; the scoresheet adds to 436). Corrected, it would have moved one String 2 point from Irish to Nelson. That’s an immaterial change: Irish finished with {Irish} points and Nelson with {Nelson}, and no team’s placement is affected. The results stand as announced.'};
-function roStand(){const R=CB.rows.filter(r=>r.round==='Roll-Offs'),teams=[...new Set(Object.keys(L.champ.teams).filter(t=>L.champ.teams[t].seed<=2).concat(R.map(r=>r.team)))];
+  note:'A post-event review found Team Irish’s String 2 was recorded 4 pins high on championship night (440; the scoresheet adds to 436). The standings above use the corrected score, which moves one String 2 point from Irish to Nelson. Irish finished with {Irish} points and Nelson with {Nelson}; no team’s placement changed.'};
+// adj: pin corrections by team and string, e.g. {Irish:{2:-4}}; used by the recap only, the live board shows the sheets as sent.
+function roStand(adj){const R=CB.rows.filter(r=>r.round==='Roll-Offs').map(r=>{const d=adj&&adj[r.team]&&adj[r.team][r.n];return d?Object.assign({},r,{pins:r.pins+d}):r}),teams=[...new Set(Object.keys(L.champ.teams).filter(t=>L.champ.teams[t].seed<=2).concat(R.map(r=>r.team)))];
   const per=[1,2,3].map(n=>fixNets(R.filter(r=>r.n===n)));
   const pts=per.map(list=>pointsFor(list.map(r=>({team:r.team,v:r.net2})),5));
   const full=teams.filter(t=>per.every(l=>l.some(r=>r.team===t)));
@@ -1900,7 +1903,7 @@ let chRcBusy=false;
 function chRecapHTML(){
   if(!CB||!L||!L.champ){if(!chRcBusy&&typeof google!=='undefined'){chRcBusy=true;google.script.run.withSuccessHandler(t=>{chRcBusy=false;CB=JSON.parse(t);if(view==='recap'&&rcWeek==='ch')renderRecap()})
       .withFailureHandler(()=>{chRcBusy=false}).getChampionshipBoard()}return'<p class="empty">Loading the Championship Night results…</p>'}
-  const S=roStand();if(!S.done)return'<p class="empty">The Team Championship recap posts once all three roll-off strings are in.</p>';
+  const S=roStand(CH_RECAP.adjust);if(!S.done)return'<p class="empty">The Team Championship recap posts once all three roll-off strings are in.</p>';
   const R=S.rows,W=R[0],U=R[1],pl=n=>n===1?'':'s',ord=['1st','2nd','3rd','4th','5th','6th'];
   const tag=t=>{const x=L.champ.teams[t];return x?`${x.night} ${ordinal(x.seed)} seed`:''};
   let s=`<article class="story"><div class="kicker">Team Championship · Final</div><h2>Team ${esc(W.t)} wins the 2026 Team Championship</h2>`+
