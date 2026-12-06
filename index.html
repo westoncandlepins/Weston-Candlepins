@@ -314,6 +314,15 @@ header .nav{gap:8px!important}
 .indbx label{display:flex;flex-direction:column;font-size:9.5px;color:var(--muted)}.indbx label.sw{border-left:2px solid var(--gold);padding-left:2px}
 .indbx input{width:100%;min-width:0;padding:6px 2px;text-align:center;font:600 14px var(--body);border:1px solid var(--line);border-radius:5px;background:transparent;color:inherit}
 .indbx label.bad input{border-color:#d9534f;background:rgba(217,83,79,.12)}.indbx label.unc input{border-style:dashed}
+.ibox{display:flex;flex-direction:column;font-size:9.5px;color:var(--muted)}.ibox.sw{border-left:2px solid var(--gold);padding-left:2px}
+.ib2{display:flex;gap:1px}.ib2 input{width:50%;min-width:0;padding:6px 1px;text-align:center;font:600 13.5px var(--body);border:1px solid var(--line);background:transparent;color:inherit}
+.ib2 input.bl{border-radius:5px 0 0 5px;color:var(--gold)}.ib2 input.rn{border-radius:0 5px 5px 0}
+.ibox.bad input{border-color:#d9534f;background:rgba(217,83,79,.12)}.ib2 input.unc{border-style:dashed}
+.ib2 span.rn{width:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid var(--line);border-left:none;border-radius:0 5px 5px 0;font:700 13.5px var(--body);min-height:31px;line-height:1}
+.ib2 span.rn.chg{color:#4cc28a}.ib2 span.rn i{font-style:normal;font-size:9.5px;color:#d9534f;text-decoration:line-through;margin-top:2px}
+.ib2 input.bl{border-radius:5px 0 0 5px}
+.ibfix{margin-top:6px;font-size:12.5px;padding:6px 10px}
+@media (max-width:520px){.ibox.sw{border-left:none;padding-left:0}}
 .indw{font-size:11.5px;color:#d9534f;margin-top:4px}
 @media (max-width:520px){.indbx{grid-template-columns:repeat(5,minmax(0,1fr))}.indbx label.sw{border-left:none;padding-left:0}}
 .notes{background:var(--act);border:1px solid var(--gold);border-radius:10px;padding:10px 14px;margin-top:12px}
@@ -1605,20 +1614,40 @@ function ibCall(fn,arg,ok,fail){google.script.run.withSuccessHandler(ok).withFai
 function ibLoad(){if(ibBusy||typeof google==='undefined')return;ibBusy=true;
   ibCall('getIndividualBoard','',t=>{ibBusy=false;IB=JSON.parse(t);if(view==='ind')ibRender()},()=>{ibBusy=false})}
 const ibRun=x=>{const m=String(x||'').match(/^([SX\/]?)(\d{1,3})$/);return m?{m:m[1],r:+m[2]}:null};
-// Box check, by the club key: plain box 0-9, X exactly 10, spare 10-20, strike 10-30.
-function ibCheck(boxes){let prev=0;return boxes.map((x,k)=>{const b=ibRun(x);if(!b)return x?'Unreadable':'Missing';
-  const v=b.r-prev;prev=b.r;if(v<0)return'Total went down';
-  if(b.m==='X'&&v!==10)return'X should add 10';if(b.m==='/'&&(v<10||v>20))return'Spare should add 10–20';
-  if(b.m==='S'&&(v<10||v>30))return'Strike should add 10–30';if(!b.m&&v>9)return v===10?'10 without a mark: X?':'Adds '+v+' with no mark';return''})}
+// BALLS cell, as written on the sheet: "9", "/5" (spare, bonus 5), "S7" (strike, bonus 7), "X" (ten-box). Returns what the box adds.
+// Club key: plain box = its pins; X = 10; spare = 10 + next ball; strike = 10 + next two balls. A number over 10 in a
+// spare/strike box is the full box value rather than the bonus.
+function ibBall(x){const m=String(x||'').toUpperCase().replace(/\s/g,'').match(/^([SX\/]?)(\d{0,2})$/);if(!m||(!m[1]&&m[2]===''))return null;
+  const n=m[2]===''?null:+m[2];if(m[1]==='X')return{m:'X',add:10};if(m[1]==='/'||m[1]==='S')return n==null?{m:m[1],add:null}:{m:m[1],add:n>=10?n:10+n};
+  return n>10?null:{m:'',add:n}}
+// The BOX column drives everything (like the roll-off cards): running totals are always recounted from the boxes,
+// so fixing one box re-aligns every total after it. What the marker wrote is kept only to compare against.
+function ibComp(b){let t=0,prevSheet=0;const runs=[],flags=[];
+  for(let k=0;k<10;k++){const bl=ibBall(b.balls[k]),sh=b.sheet&&b.sheet[k]!==''&&b.sheet[k]!=null?Number(b.sheet[k]):null;let f='';
+    if(bl&&bl.add!=null){t+=bl.add;runs.push(t);
+      if(sh!=null&&prevSheet!=null){const inc=sh-prevSheet;if(inc!==bl.add)f=`${bl.m==='X'?'X':bl.m==='/'?'Spare '+(bl.add-10):bl.m==='S'?'Strike '+(bl.add-10):bl.add} is worth ${bl.add}, the sheet added ${inc}`}}
+    else if(sh!=null){t=sh;runs.push(t);f=b.balls[k]?'Can’t read this box':'Box value missing'}
+    else{runs.push(null);f='Box value missing'}
+    prevSheet=sh;flags.push(f)}
+  return{runs,flags,total:runs[9],sheetTotal:b.sheet&&b.sheet[9]!==''&&b.sheet[9]!=null?Number(b.sheet[9]):null}}
 function ibSaved(s,g){return IB?IB.rows.filter(r=>r.s===s&&r.g===g).sort((a,b)=>a.pos-b.pos):[]}
 function ibOpen(g){ibGrp=g;const sv=ibSaved(ibStr,g),F=IB.cfg.groups[g];
-  ibEdit=F.map((b,i)=>({name:b[0],boxes:sv[i]?sv[i].boxes.slice():Array(10).fill(''),read:null}));ibMsg='';ibRender();window.scrollTo(0,0)}
-function ibFromPhoto(out){const F=IB.cfg.groups[ibGrp];
-  (out.bowlers||[]).slice(0,5).forEach((b,i)=>{let prev=0;const bx=(b.boxes||[]).slice(0,10).map(x=>{let m=String(x.mark||'').toUpperCase();m=m==='/'||m==='S'||m==='X'?m:'';
-      let r=x.run!=null&&x.run!==''?Number(x.run):null;if(r==null&&!m&&x.pins!=null&&x.pins!=='')r=prev+Number(x.pins);
-      if(r==null)return'';prev=r;return m+r});while(bx.length<10)bx.push('');
-    ibEdit[i].boxes=bx;ibEdit[i].read=b.total!=null?Number(b.total):null;ibEdit[i].unclear=(b.boxes||[]).map(x=>!!x.unclear)});
-  ibMsg=(out.warnings||[]).length?'Reader: '+out.warnings.join(' '):'Photo read. Check every red box against the sheet, then save.'}
+  ibEdit=F.map((b,i)=>{const e={name:b[0],balls:Array(10).fill(''),sheet:Array(10).fill(''),read:null};
+    if(sv[i]){let prev=0;sv[i].boxes.forEach((x,k)=>{const q=ibRun(x);if(!q)return;const v=q.r-prev;prev=q.r;e.sheet[k]=String(q.r);
+      e.balls[k]=q.m==='X'?'X':q.m?q.m+(v-10):String(v)})}return e});ibMsg='';ibRender();window.scrollTo(0,0)}
+function ibFromPhoto(out){(out.bowlers||[]).slice(0,5).forEach((b,i)=>{const bx=(b.boxes||[]).slice(0,10);
+    const sheet=Array.from({length:10},(_,k)=>{const x=bx[k]||{};return x.run!=null&&x.run!==''?String(Number(x.run)):''});
+    let prev=0;const balls=Array.from({length:10},(_,k)=>{const x=bx[k]||{};let m=String(x.mark||'').toUpperCase();m=m==='/'||m==='S'||m==='X'?m:'';
+      const inc=sheet[k]!==''&&(k===0||sheet[k-1]!=='')?Number(sheet[k])-(k?Number(sheet[k-1]):0):null;
+      if(m==='X')return'X';
+      if(x.pins!=null&&x.pins!=='')return m+Number(x.pins);
+      // Nothing written in the box (box 1 shorthand, or a mark with no number): fall back to what the total implies.
+      if(inc!=null){if(!m&&inc>=0&&inc<=9)return String(inc);if(m==='/'&&inc>=10&&inc<=20)return'/'+(inc-10);if(m==='S'&&inc>=10&&inc<=30)return'S'+(inc-10)}
+      return m});
+    ibEdit[i].balls=balls;ibEdit[i].sheet=sheet;
+    ibEdit[i].read=b.total!=null?Number(b.total):null;ibEdit[i].unclear=bx.map(x=>!!(x&&x.unclear))});
+  const bad=ibEdit.reduce((a,b)=>a+ibComp(b).flags.filter(Boolean).length,0);
+  ibMsg=(bad?`Photo read. ${bad} box${bad>1?'es':''} flagged in red: the sheet's running total doesn't match the box. The totals shown are recounted from the boxes. Check each red box against the sheet and fix the box if it was misread.`:'Photo read. Every box adds up. Check it against the sheet, then save.')+((out.warnings||[]).length?' Reader notes: '+out.warnings.join(' '):'')}
 function ibRender(){const box=$('indBody');if(!IB){box.innerHTML='<p class="empty">Loading…</p>';ibLoad();return}
   document.querySelectorAll('#indMode [data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===IB.mode));
   $('indStr').innerHTML=[1,2,3].map(n=>`<button data-is="${n}" class="${ibStr===n?'on':''}">String ${n} (${Object.keys(IB.cfg.groups).filter(g=>ibSaved(n,g).length).length}/6)</button>`).join('');
@@ -1626,23 +1655,29 @@ function ibRender(){const box=$('indBody');if(!IB){box.innerHTML='<p class="empt
   const msg=ibMsg?`<p class="ramsg">${esc(ibMsg)}</p>`:'';
   if(!ibGrp){box.innerHTML=msg+`<div class="indgrid">${Object.keys(IB.cfg.groups).map(g=>{const sv=ibSaved(ibStr,g),ln=IB.cfg.lanes[g][ibStr-1];
       return`<button class="indg ${sv.length?'done':''}" data-ig="${g}"><b>Group ${g}</b><small>Lanes ${ln[0]} → ${ln[1]}</small>${sv.length?`<span>✓ Saved · ${sv.map(r=>r.total).join(' · ')}</span>`:'<span>Not entered</span>'}</button>`}).join('')}</div>
-      <p class="note">After each string, tap a group, take a photo of its sheet, check the boxes, and save. Boxes are running totals with the mark in front: 23, /41, S67, X30.</p>`;
+      <p class="note">After each string, tap a group, take a photo of its sheet, check the red boxes, and save. Type a box the way it's written (9, /5, S7, X); every running total after it recounts.</p>`;
     box.querySelectorAll('[data-ig]').forEach(b=>b.onclick=()=>ibOpen(b.dataset.ig));return}
   const F=IB.cfg.groups[ibGrp],ln=IB.cfg.lanes[ibGrp][ibStr-1];
   box.innerHTML=`<div class="rahead"><button class="ghost" id="ibBack">‹ All groups</button> <b style="font-size:18px;margin-left:6px">Group ${ibGrp} · String ${ibStr}</b> <span class="note" style="display:inline">Lanes ${ln[0]} → ${ln[1]}</span></div>
     <label class="ghost ibphoto">📷 Read the sheet photo<input type="file" accept="image/*" capture="environment" id="ibPh" hidden></label>${msg}
-    ${ibEdit.map((b,i)=>{const chk=ibCheck(b.boxes),last=ibRun(b.boxes[9]),tot=last?last.r:'—',bad=chk.filter(Boolean).length,rd=b.read!=null&&last&&b.read!==last.r;
-      return`<div class="indb"><div class="indbh"><b>${i+1}. ${esc(b.name)}</b> <span class="note" style="display:inline">avg ${F[i][2]}</span><span class="indt ${bad||rd?'warn':''}">${tot}${rd?` <small>sheet says ${b.read}</small>`:''}</span></div>
-      <div class="indbx">${b.boxes.map((x,k)=>`<label class="${chk[k]?'bad':''}${b.unclear&&b.unclear[k]?' unc':''}${k===5?' sw':''}" title="${esc(chk[k])}"><small>${k+1}${k===0?' · L'+ln[0]:k===5?' · L'+ln[1]:''}</small><input value="${esc(x)}" data-ib="${i}" data-k="${k}" autocapitalize="characters" autocomplete="off" inputmode="text"></label>`).join('')}</div>
-      ${bad?`<div class="indw">${chk.map((c,k)=>c?`Box ${k+1}: ${esc(c)}`:'').filter(Boolean).join(' · ')}</div>`:''}</div>`}).join('')}
+    ${ibEdit.map((b,i)=>{const c=ibComp(b),bad=c.flags.filter(Boolean).length,off=c.sheetTotal!=null&&c.total!=null&&c.sheetTotal!==c.total;
+      return`<div class="indb"><div class="indbh"><b>${i+1}. ${esc(b.name)}</b> <span class="note" style="display:inline">avg ${F[i][2]}</span><span class="indt ${bad||off?'warn':''}">${c.total==null?'—':c.total}${off?` <small>sheet says ${c.sheetTotal}</small>`:''}</span></div>
+      <div class="indbx">${b.balls.map((x,k)=>{const sh=b.sheet[k],r=c.runs[k],diff=sh!==''&&r!=null&&Number(sh)!==r;
+        return`<div class="ibox ${c.flags[k]?'bad':''}${k===5?' sw':''}" title="${esc(c.flags[k])}"><small>${k+1}${k===0?' · L'+ln[0]:k===5?' · L'+ln[1]:''}</small><div class="ib2">
+        <input class="bl${b.unclear&&b.unclear[k]?' unc':''}" value="${esc(x)}" data-ib="${i}" data-k="${k}" autocapitalize="characters" autocomplete="off" aria-label="Box ${k+1}">
+        <span class="rn${diff?' chg':''}">${r==null?'':r}${diff?`<i>${esc(sh)}</i>`:''}</span></div></div>`}).join('')}</div>
+      ${bad?`<div class="indw">${c.flags.map((f,k)=>f?`Box ${k+1}: ${esc(f)}`:'').filter(Boolean).join(' · ')}</div>`:''}</div>`}).join('')}
     <div class="row" style="display:flex;gap:8px;margin:14px 0"><button class="go" id="ibSave">Save Group ${ibGrp} · String ${ibStr}</button><button class="ghost" id="ibClear">Clear saved</button></div>`;
   $('ibBack').onclick=()=>{ibGrp='';ibEdit=null;ibMsg='';ibRender()};
-  box.querySelectorAll('[data-ib]').forEach(inp=>inp.onchange=()=>{ibEdit[+inp.dataset.ib].boxes[+inp.dataset.k]=inp.value.trim().toUpperCase();ibRender()});
+  box.querySelectorAll('[data-ib]').forEach(inp=>inp.onchange=()=>{const e=ibEdit[+inp.dataset.ib],k=+inp.dataset.k;e.balls[k]=inp.value.trim().toUpperCase();
+    ibRender()});
   $('ibPh').onchange=e=>{const f=e.target.files[0];if(!f)return;ibMsg='Reading the sheet… (about 20 seconds)';ibRender();
     shrink(f).then(ph=>ibCall('readGroupSheet',JSON.stringify({image:ph,group:ibGrp,string:ibStr}),t=>{ibFromPhoto(JSON.parse(t));ibRender()}))};
-  $('ibSave').onclick=()=>{const bad=ibEdit.reduce((a,b)=>a+ibCheck(b.boxes).filter(Boolean).length,0);
-    if(bad&&!$('ibSave').dataset.arm){$('ibSave').dataset.arm='1';$('ibSave').textContent=`${bad} box${bad>1?'es':''} flagged. Tap again to save anyway`;return}
-    ibMsg='Saving…';ibRender();ibCall('submitIndividual',JSON.stringify({pin:chPin(),string:ibStr,group:ibGrp,bowlers:ibEdit.map(b=>({boxes:b.boxes}))}),
+  $('ibSave').onclick=()=>{const cs=ibEdit.map(ibComp);if(cs.some(c=>c.runs.some(r=>r==null))){ibMsg='Every box needs a value before saving.';ibRender();return}
+    const bad=cs.reduce((a,c)=>a+c.flags.filter(Boolean).length,0);
+    if(bad&&!$('ibSave').dataset.arm){$('ibSave').dataset.arm='1';$('ibSave').textContent=`${bad} box${bad>1?'es':''} flagged. Tap again to save the recounted totals`;return}
+    const out=ibEdit.map((b,i)=>({boxes:cs[i].runs.map((r,k)=>{const bl=ibBall(b.balls[k]);return(bl?bl.m:'')+r})}));
+    ibMsg='Saving…';ibRender();ibCall('submitIndividual',JSON.stringify({pin:chPin(),string:ibStr,group:ibGrp,bowlers:out}),
       t=>{IB=JSON.parse(t);ibMsg=`✓ Group ${ibGrp} · String ${ibStr} saved. It's on the leaderboard.`;ibGrp='';ibEdit=null;ibRender()})};
   $('ibClear').onclick=()=>{if(!$('ibClear').dataset.arm){$('ibClear').dataset.arm='1';$('ibClear').textContent='Tap again to clear';return}
     ibCall('submitIndividual',JSON.stringify({pin:chPin(),string:ibStr,group:ibGrp,clear:true}),t=>{IB=JSON.parse(t);ibMsg=`Group ${ibGrp} · String ${ibStr} cleared.`;ibGrp='';ibEdit=null;ibRender()})}}
