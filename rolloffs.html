@@ -635,7 +635,9 @@ addEventListener('resize',()=>{if(location.hash!=='#auto')return;const was=docum
    a roll-in being scored → that roll-in, or both side by side; otherwise the title card. */
 const AUTO=location.hash==='#auto';let autoTimer=null,autoAsk=false;
 function autoPick(){if(autoAsk)return;autoAsk=true;
-  Promise.all([apiCall('getRolloffState').catch(()=>null),apiCall('getChampionshipBoard').catch(()=>null),apiCall('getLive').catch(()=>null)]).then(([ro,cb,lv])=>{
+  Promise.all([apiCall('getRolloffState').catch(()=>null),apiCall('getChampionshipBoard').catch(()=>null),apiCall('getLive').catch(()=>null),apiCall('getLiveBoard').catch(()=>null)]).then(([ro,cb,lv,lb])=>{
+    // The commissioner switched the Live Leaderboard to the individual Bowling Championship.
+    if(lb&&lb.mode==='individual'){location.replace('individual.html#auto');return}
     if(ro)RO=ro;if(cb)ROB=cb;if(lv)LIVE=lv;
     const roOn=!!(ro&&((ro.strings||[]).some(x=>x&&x.teams&&Object.keys(x.teams).length)||(Number(ro.reveal)||0)>0))||!!(cb&&(cb.rows||[]).some(r=>r.round==='Roll-Offs'));
     const w=!!(lv&&lv.Wednesday),t=!!(lv&&lv.Thursday);
