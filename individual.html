@@ -150,21 +150,19 @@ function render(){if(!D)return;const M=model(),tv=$('tv');document.body.classLis
   if(!M.gross.length){tv.innerHTML=head(M)+`<div class="stage">${startTV(M)}</div><div class="foot"><span>Bowling order runs top to bottom · each lane pair’s top seed bowls last · switch lanes after box 5</span><span>Scores appear here after each string</span></div>`;return}
   const pr=`Gross prizes $${M.C.gross.join(' / $')} · Net prizes $${M.C.net.join(' / $')} · a gross prize winner can’t also win net`+(M.wd.length?` · Withdrew: ${M.wd.join(', ')}`:'');
   if(mob()){tv.innerHTML=head(M)+`<div class="stage"><div class="stitle">Gross · total pins</div>${lbTable(M.gross,'g',M)}
-    <div class="stitle">Net · pins over average <small>top 3 gross not eligible</small></div>${lbTable(M.net,'n',M)}
-    ${M.groupsLatest.map(g=>groupHTML(g,M.latest,M)).join('')}</div><div class="foot"><span>${esc(pr)}</span><span>${esc(D.updated)}</span></div>`;return}
-  let body;
-  if(phase==='grp'&&M.groupsLatest.length){grpIdx%=M.groupsLatest.length;body=groupHTML(M.groupsLatest[grpIdx],M.latest,M)}else{phase='board';body=boardTV(M)}
-  tv.innerHTML=head(M)+`<div class="stage">${body}</div><div class="foot"><span>${esc(pr)}</span><span>Updated ${esc(D.updated)}</span></div>`;
-  if(phase==='board')scrollBoard(M);else scrollT=setTimeout(()=>{grpIdx++;if(grpIdx>=M.groupsLatest.length){grpIdx=0;phase='board'}render()},10000)}
+    <div class="stitle">Net · pins over average <small>top 3 gross not eligible</small></div>${lbTable(M.net,'n',M)}</div><div class="foot"><span>${esc(pr)}</span><span>${esc(D.updated)}</span></div>`;return}
+  // TV: the two leaderboards side by side, nothing else.
+  tv.innerHTML=head(M)+`<div class="stage">${boardTV(M)}</div><div class="foot"><span>${esc(pr)}</span><span>Updated ${esc(D.updated)}</span></div>`;
+  scrollBoard(M)}
 // Both leaderboards scroll together: hold 5 seconds at the top, step down a row at a time through the field,
-// hold 5 seconds at the bottom, then show each group's box scores (10 seconds each) and start over.
+// hold 5 seconds at the bottom, then jump back to the top and go again.
 function scrollBoard(M){const sc=[...document.querySelectorAll('.scr')];if(!sc.length)return;
   const inner=sc.map(x=>x.querySelector('.scri')),rowH=inner[0].querySelector('tr')?inner[0].querySelector('tr').getBoundingClientRect().height:30;
   const maxY=Math.max(0,...inner.map((x,i)=>x.scrollHeight-sc[i].clientHeight));let y=0;
   const set=v=>inner.forEach(x=>x.style.transform=`translateY(${-v}px)`);set(0);
-  const step=()=>{if(y>=maxY){scrollT=setTimeout(()=>{if(M.groupsLatest.length){phase='grp';grpIdx=0}render()},5000);return}
+  const step=()=>{if(y>=maxY){scrollT=setTimeout(()=>{y=0;set(0);scrollT=setTimeout(step,5000)},5000);return}
     y=Math.min(maxY,y+rowH);set(y);scrollT=setTimeout(step,1600)};
-  scrollT=setTimeout(maxY>0?step:()=>{if(M.groupsLatest.length){phase='grp';grpIdx=0}render()},maxY>0?5000:20000)}
+  if(maxY>0)scrollT=setTimeout(step,5000)}
 function poll(){call('getIndividualBoard').then(d=>{
     if(AUTO&&d.mode==='team'){location.replace('rolloffs.html#auto');return}
     D=d;const s=JSON.stringify(d.rows)+d.mode+d.hold+JSON.stringify(d.cfg.groups)+JSON.stringify(d.cfg.out||[]);if(s!==sig){sig=s;render()}}).catch(()=>{}).finally(()=>setTimeout(poll,8000))}
