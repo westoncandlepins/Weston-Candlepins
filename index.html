@@ -426,6 +426,9 @@ header .nav{gap:8px!important}
 .f.flag{border:2px dashed var(--warn)}
 .keys{grid-template-columns:repeat(7,minmax(0,1fr))!important}.keys button{min-height:52px}.keys button.word,.keys button.undo{font:700 13px var(--body);padding:4px 2px}
 @media(min-width:760px){.keys{grid-template-columns:repeat(14,minmax(0,1fr))!important}}
+.indann{border:2px solid #c9a227;border-radius:12px;padding:12px 14px;margin:0 0 14px;background:#fffbea}
+.indann h4{margin:12px 0 4px;font-size:15px}.indcall p{margin:6px 0;padding:8px 10px;background:#fdecc8;border-radius:8px;font-size:14px}
+.indt3{width:100%;border-collapse:collapse;font-size:14px}.indt3 td{padding:4px 6px;border-bottom:1px solid #eee}.indt3 td.r{text-align:right;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -1618,7 +1621,7 @@ $('raSignOut').onclick=e=>{e.preventDefault();try{localStorage.removeItem(CH_PIN
 let IB=null,ibBusy=false,ibStr=1,ibGrp='',ibEdit=null,ibMsg='';
 function ibCall(fn,arg,ok,fail){google.script.run.withSuccessHandler(ok).withFailureHandler(e=>{fail&&fail(e);ibMsg=(e&&e.message)||'Something went wrong.';ibRender()})[fn](arg)}
 function ibLoad(){if(ibBusy||typeof google==='undefined')return;ibBusy=true;
-  ibCall('getIndividualBoard','',t=>{ibBusy=false;IB=JSON.parse(t);if(view==='ind')ibRender()},()=>{ibBusy=false})}
+  ibCall('getIndividualBoard',JSON.stringify({pin:chPin()}),t=>{ibBusy=false;IB=JSON.parse(t);if(view==='ind')ibRender()},()=>{ibBusy=false})}
 const ibRun=x=>{const m=String(x||'').match(/^([SX\/]?)(\d{1,3})$/);return m?{m:m[1],r:+m[2]}:null};
 // BALLS cell, as written on the sheet: "9", "/5" (spare, bonus 5), "S7" (strike, bonus 7), "X" (ten-box). Returns what the box adds.
 // Club key: plain box = its pins; X = 10; spare = 10 + next ball; strike = 10 + next two balls. A number over 10 in a
@@ -1642,11 +1645,69 @@ function ibComp(b){let t=0,prevSheet=0;const runs=[],flags=[];
     else{runs.push(null);f='Box value missing'}
     prevSheet=sh;flags.push(f)}
   return{runs,flags,total:runs[9],sheetTotal:ibNum(b.sheet&&b.sheet[9])}}
+// String 3 announcement (desk only). The TV holds string 3 back until "Present" is tapped.
+// Tie rules (lane chart): a tie for 1st or 3rd gross is a 4-box sudden-death playoff; a tie for 2nd gross splits
+// the 2nd and 3rd money; net ties split the money for the places involved. Gross prize winners can't win net.
+function ibStand(){const C=IB.cfg,by={};
+  IB.rows.forEach(r=>{const b=by[r.name]||(by[r.name]={name:r.name,team:r.team,avg:r.avg,s:[null,null,null],wd:false});if(r.wd)b.wd=true;else b.s[r.s-1]=r.total});
+  const all=Object.values(by).filter(b=>!b.wd&&b.s.some(x=>x!=null));
+  all.forEach(b=>{const d=b.s.filter(x=>x!=null);b.n=d.length;b.tot=d.reduce((a,x)=>a+x,0);b.net=Math.round((b.tot-b.avg*b.n)*10)/10});
+  return all}
+function ibPlaces(list,key,money){// groups of equal scores with their place range and money
+  const s=list.slice().sort((a,b)=>b[key]-a[key]||a.name.localeCompare(b.name)),out=[];let i=0;
+  while(i<s.length){const v=s[i][key],grp=s.filter(x=>x[key]===v),from=i+1,to=i+grp.length;
+    const pay=money.slice(from-1,Math.min(to,money.length)).reduce((a,x)=>a+x,0);out.push({v,grp,from,to,pay});i=to}
+  return out}
+const ibMoney=n=>'$'+(Math.round(n*100)/100).toFixed(n%1?2:0);
+function ibAnnounce(){const C=IB.cfg,all=ibStand(),s3=Object.keys(C.groups).filter(g=>ibSaved(3,g).length).length;
+  if(!s3)return'';
+  const names=g=>g.map(b=>`<b>${esc(b.name)}</b> <span class="note" style="display:inline">${esc(b.team)}</span>`).join(', ');
+  const pl=(a,b)=>a===b?ord(a):`${ord(a)}–${ord(b)}`,ord=n=>n+(['th','st','nd','rd'][n%100>10&&n%100<14?0:n%10]||'th');
+  // GROSS
+  const G=ibPlaces(all,'tot',C.gross),calls=[],gLines=[],prizeNames=new Set(),pending=new Set();
+  G.filter(x=>x.from<=3).forEach(x=>{const tie=x.grp.length>1;
+    x.grp.forEach(b=>prizeNames.add(b.name));
+    if(tie&&x.from===1){calls.push(`<b>PLAYOFF for 1st (the trophy)</b>: ${names(x.grp)} tied at ${x.v}. 4-box sudden death, lanes 3 &amp; 4 (2 boxes, switch, 2 more). The winner is champion; ${x.grp.length===2?'the other takes 2nd':'the others finish in playoff order'}.`);
+      gLines.push(`<tr><td>${x.grp.length>=3?'1st–3rd':'1st–2nd'}</td><td>${names(x.grp)}</td><td class="r">${x.v}</td><td>Playoff</td></tr>`)}
+    else if(tie&&x.from===3){calls.push(`<b>PLAYOFF for 3rd</b>: ${names(x.grp)} tied at ${x.v}. 4-box sudden death, lanes 3 &amp; 4. Winner takes $${C.gross[2]}; the loser${x.grp.length>2?'s go':' goes'} into the net race.`);
+      x.grp.forEach(b=>{prizeNames.delete(b.name);pending.add(b.name)});
+      gLines.push(`<tr><td>3rd</td><td>${names(x.grp)}</td><td class="r">${x.v}</td><td>Playoff · $${C.gross[2]}</td></tr>`)}
+    else if(tie){const each=x.pay/x.grp.length;calls.push(`<b>Tie for ${pl(x.from,Math.min(x.to,3))} gross</b>: ${names(x.grp)} at ${x.v}. No playoff: they split the ${pl(x.from,Math.min(x.to,3))} money, ${ibMoney(x.pay)} → <b>${ibMoney(each)} each</b>.`);
+      gLines.push(`<tr><td>T${x.from}</td><td>${names(x.grp)}</td><td class="r">${x.v}</td><td>${ibMoney(each)} each</td></tr>`)}
+    else gLines.push(`<tr><td>${ord(x.from)}</td><td>${names(x.grp)}</td><td class="r">${x.v}</td><td>$${C.gross[x.from-1]}${x.from===1?' · trophy':''}</td></tr>`)});
+  // NET (gross prize winners out; playoff losers for 3rd gross come back in once the playoff is done)
+  const netField=all.filter(b=>!prizeNames.has(b.name)&&!pending.has(b.name));
+  const N=ibPlaces(netField,'net',C.net),nLines=[];
+  const sg=v=>(v>0?'+':'')+v.toFixed(1);
+  N.filter(x=>x.from<=3).forEach(x=>{const tie=x.grp.length>1,each=x.pay/x.grp.length,lab=tie?'T'+x.from:ord(x.from);
+    if(tie)calls.push(`<b>Tie for ${pl(x.from,Math.min(x.to,3))} net</b>: ${names(x.grp)} at ${sg(x.v)}. They split ${ibMoney(x.pay)} → <b>${ibMoney(each)} each</b>.`);
+    nLines.push(`<tr><td>${lab}</td><td>${names(x.grp)}</td><td class="r">${sg(x.v)}</td><td>${tie?ibMoney(each)+' each':'$'+C.net[x.from-1]}</td></tr>`)});
+  if(pending.size){const cut=N.filter(x=>x.from<=3).slice(-1)[0];const third=cut?cut.v:null;
+    const would=[...pending].map(n=>all.find(b=>b.name===n)).map(b=>`${esc(b.name)} ${sg(b.net)}${third!=null&&b.net>=third?' (would move into the net money)':''}`).join(', ');
+    calls.push(`<b>Net waits on the 3rd-place gross playoff.</b> The loser joins the net race: ${would}.`)}
+  // the rest of the field, gross order
+  const shown=new Set([...G.filter(x=>x.from<=3).flatMap(x=>x.grp),...N.filter(x=>x.from<=3).flatMap(x=>x.grp)].map(b=>b.name));
+  const rest=all.slice().sort((a,b)=>b.tot-a.tot||a.name.localeCompare(b.name)).filter(b=>!shown.has(b.name));
+  const done=s3===Object.keys(C.groups).length;
+  const tv=IB.revealed?`<p class="ramsg">✓ Final results are on the TV.</p><button class="ghost" id="ibHide">Hide string 3 from the TV again</button>`
+    :`<p class="note">The TV is holding at <b>through string 2 · final results coming</b>. Announce, then present.</p><button class="go" id="ibShow"${done?'':' disabled'}>Present final results on the TV</button>`;
+  return`<div class="indann"><h3 style="margin:0 0 4px">String 3 · Announcement</h3>
+    ${done?'':`<p class="indw">Only ${s3} of ${Object.keys(C.groups).length} groups saved for string 3. These standings aren’t final yet.</p>`}
+    ${calls.length?`<div class="indcall">${calls.map(c=>`<p>⚠️ ${c}</p>`).join('')}</div>`:`<p class="note">No ties in the money. No playoff needed.</p>`}
+    <h4>Gross · total pins</h4><table class="indt3">${gLines.join('')}</table>
+    <h4>Net · pins over average <span class="note" style="display:inline">(gross winners out)</span></h4><table class="indt3">${nLines.join('')}</table>
+    <h4>Rest of the field</h4><table class="indt3">${rest.map(b=>`<tr><td>${esc(b.name)} <span class="note" style="display:inline">${esc(b.team)}</span></td><td class="r">${b.tot}</td><td class="r">${sg(b.net)}</td></tr>`).join('')}</table>
+    <div style="margin-top:10px">${tv}</div></div>`}
+function ibWireAnnounce(){const sh=$('ibShow'),hd=$('ibHide');
+  if(sh)sh.onclick=()=>{if(!sh.dataset.arm){sh.dataset.arm='1';sh.textContent='Tap again to show the final results';return}
+    ibMsg='Presenting…';ibCall('setIndividualReveal',JSON.stringify({pin:chPin(),on:true}),t=>{IB=JSON.parse(t);ibMsg='✓ Final results are on the TV.';ibRender()})};
+  if(hd)hd.onclick=()=>ibCall('setIndividualReveal',JSON.stringify({pin:chPin(),on:false}),t=>{IB=JSON.parse(t);ibMsg='String 3 is hidden from the TV again.';ibRender()})}
+
 function ibSaved(s,g){return IB?IB.rows.filter(r=>r.s===s&&r.g===g).sort((a,b)=>a.pos-b.pos):[]}
 const ibSeason=n=>{const a=IB&&IB.cfg.avgs&&IB.cfg.avgs[n];return a?a:null};
 function ibOpen(g){ibGrp=g;const sv=ibSaved(ibStr,g),F=IB.cfg.groups[g];
   ibEdit=F.map((b,i)=>{const row=sv.find(r=>r.pos===i+1);
-    const e={name:b[0],open:!b[0],avg:b[2],balls:Array(10).fill(''),sheet:Array(10).fill(''),over:Array(10).fill(''),edited:{},read:null,wd:false,empty:!b[0]&&!row};
+    const e={name:b[0],open:!b[0],avg:b[2],balls:Array(10).fill(''),sheet:Array(10).fill(''),over:Array(10).fill(''),edited:{},read:null,wd:!!b[0]&&(IB.cfg.out||[]).includes(b[0]),empty:!b[0]&&!row};
     if(row){e.name=row.name;e.avg=row.avg;e.empty=false;e.wd=!!row.wd;
       if(!row.wd){let prev=0;row.boxes.forEach((x,k)=>{const q=ibRun(x);if(!q)return;const v=q.r-prev;prev=q.r;e.sheet[k]=String(q.r);
         e.balls[k]=q.m==='X'?'X':q.m?q.m+(v-10):String(v)})}}
@@ -1673,10 +1734,10 @@ function ibRender(){const box=$('indBody');if(!IB){box.innerHTML='<p class="empt
   $('indStr').innerHTML=[1,2,3].map(n=>`<button data-is="${n}" class="${ibStr===n?'on':''}">String ${n} (${Object.keys(IB.cfg.groups).filter(g=>ibSaved(n,g).length).length}/6)</button>`).join('');
   $('indStr').querySelectorAll('[data-is]').forEach(b=>b.onclick=()=>{ibStr=+b.dataset.is;ibGrp='';ibEdit=null;ibMsg='';ibRender()});
   const msg=ibMsg?`<p class="ramsg">${esc(ibMsg)}</p>`:'';
-  if(!ibGrp){box.innerHTML=msg+`<div class="indgrid">${Object.keys(IB.cfg.groups).map(g=>{const sv=ibSaved(ibStr,g),ln=IB.cfg.lanes[g][ibStr-1];
+  if(!ibGrp){box.innerHTML=msg+ibAnnounce()+`<div class="indgrid">${Object.keys(IB.cfg.groups).map(g=>{const sv=ibSaved(ibStr,g),ln=IB.cfg.lanes[g][ibStr-1];
       return`<button class="indg ${sv.length?'done':''}" data-ig="${g}"><b>Group ${g}</b><small>Lanes ${ln[0]} → ${ln[1]}</small>${sv.length?`<span>✓ Saved · ${sv.map(r=>r.wd?'WD':r.total).join(' · ')}</span>`:'<span>Not entered</span>'}</button>`}).join('')}</div>
       <p class="note">After each string, tap a group, take a photo of its sheet, check the red boxes, and save. Type a box the way it's written (9, /5, S7, X) and the totals after it recount, or write over a total. Edits turn green.</p>`;
-    box.querySelectorAll('[data-ig]').forEach(b=>b.onclick=()=>ibOpen(b.dataset.ig));return}
+    box.querySelectorAll('[data-ig]').forEach(b=>b.onclick=()=>ibOpen(b.dataset.ig));ibWireAnnounce();return}
   const F=IB.cfg.groups[ibGrp],ln=IB.cfg.lanes[ibGrp][ibStr-1];
   box.innerHTML=`<div class="rahead"><button class="ghost" id="ibBack">‹ All groups</button> <b style="font-size:18px;margin-left:6px">Group ${ibGrp} · String ${ibStr}</b> <span class="note" style="display:inline">Lanes ${ln[0]} → ${ln[1]}</span></div>
     <label class="ghost ibphoto">📷 Read the sheet photo<input type="file" accept="image/*" capture="environment" id="ibPh" hidden></label>${msg}

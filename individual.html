@@ -66,6 +66,18 @@ body.mob .grp .n small{font-size:11px}body.mob .grp .h{display:none}
 body.mob .bx{height:40px;font-size:17px;padding-bottom:4px}body.mob .bx i{width:14px;height:14px;font-size:10px;line-height:14px}
 body.mob .gt{grid-column:1/-1;justify-content:flex-end;padding:4px 8px;font-size:18px}
 body.mob .foot{font-size:11px;margin-top:12px}
+/* starting lineup (before any string is saved) */
+.lanes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1.2vw;flex:1;min-height:0}
+.lane{background:var(--panel);border-radius:1.2vh;padding:1.6vh 1vw;display:flex;flex-direction:column}
+.lane .lh{white-space:nowrap;font:700 5.6vh/1 var(--display);color:var(--gold);text-transform:uppercase;letter-spacing:.02em}
+.lane .lg{font:600 1.8vh/1.2 var(--display);color:var(--muted);letter-spacing:.04em;text-transform:uppercase;margin:.6vh 0 1.6vh;padding-bottom:1.2vh;border-bottom:.25vh solid var(--line)}
+.lane ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2.4vh}
+.lane li{display:flex;align-items:baseline;gap:.5vw;font:600 3.1vh/1.1 var(--display)}
+.lane li .p{color:var(--muted);width:1.2vw;flex:none}.lane li .nm{flex:1;min-width:0}
+.lane li .av{color:var(--gold);font:700 2.4vh/1 var(--display)}.lane li .tm{display:block;font:500 1.8vh/1.3 var(--body);color:var(--muted);margin-top:.3vh}
+.lane li.wi{color:var(--muted);font-style:italic}
+body.mob .lanes{grid-template-columns:1fr 1fr;gap:8px}body.mob .lane{padding:10px}body.mob .lane .lh{font-size:24px}body.mob .lane .lg{font-size:11px;margin:4px 0 8px;padding-bottom:6px}
+body.mob .lane li{font-size:15px;gap:6px}body.mob .lane li .p{width:14px}body.mob .lane li .av{font-size:13px}body.mob .lane li .tm{font-size:11px}body.mob .lane ol{gap:7px}
 .back{position:fixed;left:12px;bottom:12px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 13px var(--body);opacity:0;transition:opacity .3s;cursor:pointer}
 .back.on{opacity:.9}
 </style>
@@ -105,7 +117,7 @@ function model(){
   return{C,by,gross,net,grossPrize,thru,latest,groupsLatest,wd};
 }
 function head(M){const C=M.C;
-  const st=M.thru>=3?'Final':M.latest?`String ${M.latest} in progress`:'Starting soon';
+  const st=D.hold?'Final results coming up':M.thru>=3?'Final':M.latest>M.thru?`String ${M.latest} in progress`:M.thru?`String ${M.thru} complete`:'Starting soon';
   return`<div class="top"><div><div class="club">Weston Golf Club · Candlepin</div><h1>${esc(C.title)}</h1><div class="trophy">for the ${esc(C.trophy)}</div></div>
   <div class="when">${esc(C.date)}<b>${M.thru>=3?'Final results':st}</b>${M.thru&&M.thru<3?`Through string ${M.thru}`:''}</div></div>`}
 const LBCOLS='<colgroup><col style="width:9%"><col><col style="width:11%"><col style="width:11%"><col style="width:11%"><col style="width:14%"></colgroup>';
@@ -124,11 +136,18 @@ function groupHTML(g,s,M){const C=M.C,ln=C.lanes[g][s-1];
     Array.from({length:10},(_,k)=>boxHTML(bx[k],k)).join('')}<div class="gt">${b.s[s-1]==null?'':b.s[s-1]}</div>`}).join('');
   return`<div class="stitle">Group ${g} · String ${s} <small>Lanes ${ln[0]} → ${ln[1]}</small></div>
     <div class="grp"><div class="h"></div>${Array.from({length:10},(_,k)=>`<div class="h">${k+1}</div>`).join('')}<div class="h">TOTAL</div>${rows}</div>`}
+// Before any string is saved: the starting lineup. One column per starting lane (string 1), bowlers in bowling order.
+function startTV(M){const C=M.C,out=new Set(C.out||[]);
+  const cols=[1,2,3,4,5,6].map(L=>{const g=Object.keys(C.groups).find(k=>C.lanes[k][0][0]===L);if(!g)return'';
+    const ln=C.lanes[g][0],list=C.groups[g].map((b,i)=>({b,i})).filter(x=>x.b[0]&&!out.has(x.b[0]));
+    return`<div class="lane"><div class="lh">Lane ${L}</div><div class="lg">Group ${g} · then Lane ${ln[1]}</div><ol>${list.map(({b},k)=>
+      `<li><span class="p">${k+1}</span><span class="nm">${esc(b[0])}<span class="tm">${esc(b[1])}${b[2]==null?'':` · <b class="av">${Number(b[2]).toFixed(1)}</b>`}</span></span></li>`).join('')}</ol></div>`}).join('');
+  return`<div class="stitle">Starting lanes · String 1 <small>name · team · average</small></div><div class="lanes">${cols}</div>`}
 function boardTV(M){return`<div class="cols"><div class="pane"><div class="stitle">Gross · total pins <small>$${M.C.gross.join(' · $')} · 1st goes on the trophy</small></div>${lbHead('g')}<div class="scr"><div class="scri">${lbRows(M.gross,'g',M)}</div></div></div>
     <div class="pane"><div class="stitle">Net · pins over average <small>$${M.C.net.join(' · $')} · dimmed = in the gross top 3</small></div>${lbHead('n')}<div class="scr"><div class="scri">${lbRows(M.net,'n',M)}</div></div></div></div>`}
 let phase='board',grpIdx=0,scrollT=null;
 function render(){if(!D)return;const M=model(),tv=$('tv');document.body.classList.toggle('mob',mob());clearTimeout(scrollT);
-  if(!M.gross.length){tv.innerHTML=head(M)+`<div class="empty"><div><b>Bowling Championship</b>Scores appear here after each string.</div></div>`;return}
+  if(!M.gross.length){tv.innerHTML=head(M)+`<div class="stage">${startTV(M)}</div><div class="foot"><span>Bowling order runs top to bottom · each lane pair’s top seed bowls last · switch lanes after box 5</span><span>Scores appear here after each string</span></div>`;return}
   const pr=`Gross prizes $${M.C.gross.join(' / $')} · Net prizes $${M.C.net.join(' / $')} · a gross prize winner can’t also win net`+(M.wd.length?` · Withdrew: ${M.wd.join(', ')}`:'');
   if(mob()){tv.innerHTML=head(M)+`<div class="stage"><div class="stitle">Gross · total pins</div>${lbTable(M.gross,'g',M)}
     <div class="stitle">Net · pins over average <small>top 3 gross not eligible</small></div>${lbTable(M.net,'n',M)}
@@ -148,7 +167,7 @@ function scrollBoard(M){const sc=[...document.querySelectorAll('.scr')];if(!sc.l
   scrollT=setTimeout(maxY>0?step:()=>{if(M.groupsLatest.length){phase='grp';grpIdx=0}render()},maxY>0?5000:20000)}
 function poll(){call('getIndividualBoard').then(d=>{
     if(AUTO&&d.mode==='team'){location.replace('rolloffs.html#auto');return}
-    D=d;const s=JSON.stringify(d.rows)+d.mode;if(s!==sig){sig=s;render()}}).catch(()=>{}).finally(()=>setTimeout(poll,8000))}
+    D=d;const s=JSON.stringify(d.rows)+d.mode+d.hold+JSON.stringify(d.cfg.groups)+JSON.stringify(d.cfg.out||[]);if(s!==sig){sig=s;render()}}).catch(()=>{}).finally(()=>setTimeout(poll,8000))}
 // TV: rotate gross → net → each group's box scores (about 12 seconds each). Phones get everything stacked instead.
 addEventListener('resize',render);
 if(window.top===window&&AUTO){const bk=document.createElement('button');bk.className='back';bk.textContent='‹ Back to the app';
