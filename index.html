@@ -1659,6 +1659,15 @@ function ibPlaces(list,key,money){// groups of equal scores with their place ran
     const pay=money.slice(from-1,Math.min(to,money.length)).reduce((a,x)=>a+x,0);out.push({v,grp,from,to,pay});i=to}
   return out}
 const ibMoney=n=>'$'+(Math.round(n*100)/100).toFixed(n%1?2:0);
+// High single string on each lane pair (the pair the string was bowled on). Ties split the credit.
+// High-string ties: work backwards from the 10th box. The higher 10th box wins; if level, the 9th, and so on.
+function hsBoxes(r){let prev=0;return(r.boxes||[]).map(x=>{const m=String(x||'').match(/(\d+)$/);if(!m)return 0;const v=+m[1]-prev;prev=+m[1];return v})}
+function hsWinners(on){if(!on.length)return{top:null,who:[],tb:''};const top=Math.max(...on.map(r=>r.total));let who=on.filter(r=>r.total===top),tb='';
+  if(who.length>1){const B=who.map(hsBoxes);for(let k=9;k>=0&&who.length>1;k--){const best=Math.max(...who.map((r,i)=>B[i][k]||0));
+    const keep=who.map((r,i)=>(B[i][k]||0)===best);if(keep.some(x=>!x)){tb=`tie broken on box ${k+1}`;const nb=[];who=who.filter((r,i)=>{if(keep[i])nb.push(B[i]);return keep[i]});B.length=0;nb.forEach(x=>B.push(x))}}}
+  return{top,who,tb}}
+function ibHighStrings(C,rows){return[1,3,5].map(L=>{const on=rows.filter(r=>!r.wd&&r.s>=1&&r.s<=3&&C.lanes[r.g]&&Math.min(...C.lanes[r.g][r.s-1])===L);
+  return Object.assign({lanes:`${L}–${L+1}`},hsWinners(on))})}
 function ibAnnounce(){const C=IB.cfg,all=ibStand(),s3=Object.keys(C.groups).filter(g=>ibSaved(3,g).length).length;
   if(!s3)return'';
   const names=g=>g.map(b=>`<b>${esc(b.name)}</b> <span class="note" style="display:inline">${esc(b.team)}</span>`).join(', ');
@@ -1696,6 +1705,7 @@ function ibAnnounce(){const C=IB.cfg,all=ibStand(),s3=Object.keys(C.groups).filt
     ${calls.length?`<div class="indcall">${calls.map(c=>`<p>⚠️ ${c}</p>`).join('')}</div>`:`<p class="note">No ties in the money. No playoff needed.</p>`}
     <h4>Gross · total pins</h4><table class="indt3">${gLines.join('')}</table>
     <h4>Net · pins over average <span class="note" style="display:inline">(gross winners out)</span></h4><table class="indt3">${nLines.join('')}</table>
+    <h4>High string per lane pair · $${C.highString||25} shop credit each <span class="note" style="display:inline">(ties: back from box 10)</span></h4><table class="indt3">${ibHighStrings(C,IB.rows).map(h=>`<tr><td>Lanes ${h.lanes}</td><td>${h.who.length?h.who.map(r=>`<b>${esc(r.name)}</b> <span class="note" style="display:inline">String ${r.s}</span>`).join(', '):'—'}</td><td class="r">${h.top==null?'':h.top}${h.tb?`<br><span class="note">${h.tb}</span>`:''}</td><td>${h.who.length>1?ibMoney((C.highString||25)/h.who.length)+' each':'$'+(C.highString||25)}</td></tr>`).join('')}</table>
     <h4>Rest of the field</h4><table class="indt3">${rest.map(b=>`<tr><td>${esc(b.name)} <span class="note" style="display:inline">${esc(b.team)}</span></td><td class="r">${b.tot}</td><td class="r">${sg(b.net)}</td></tr>`).join('')}</table>
     <div style="margin-top:10px">${tv}</div></div>`}
 function ibWireAnnounce(){const sh=$('ibShow'),hd=$('ibHide');

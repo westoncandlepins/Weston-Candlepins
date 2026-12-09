@@ -78,6 +78,12 @@ body.mob .foot{font-size:11px;margin-top:12px}
 .lane li.wi{color:var(--muted);font-style:italic}
 body.mob .lanes{grid-template-columns:1fr 1fr;gap:8px}body.mob .lane{padding:10px}body.mob .lane .lh{font-size:24px}body.mob .lane .lg{font-size:11px;margin:4px 0 8px;padding-bottom:6px}
 body.mob .lane li{font-size:15px;gap:6px}body.mob .lane li .p{width:14px}body.mob .lane li .av{font-size:13px}body.mob .lane li .tm{font-size:11px}body.mob .lane ol{gap:7px}
+.hs{display:flex;gap:1.2vw;align-items:stretch;margin:.8vh 0 .4vh}
+.hs .t{font:700 2.2vh/1.1 var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;padding-right:.6vw}
+.hs .c{flex:1;background:linear-gradient(90deg,#3a3214,#2c2a1c);border:.2vh solid var(--gold);border-radius:1vh;padding:.8vh 1vw;display:flex;align-items:baseline;gap:.8vw;font:600 2.5vh/1.1 var(--display)}
+.hs .c small{font:600 1.7vh/1 var(--display);color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+.hs .c b{color:var(--gold);font-size:3vh;margin-left:auto}
+body.mob .hs{flex-direction:column;gap:6px}body.mob .hs .t{font-size:14px}body.mob .hs .c{font-size:15px;padding:8px}body.mob .hs .c small{font-size:10px}body.mob .hs .c b{font-size:17px}
 .back{position:fixed;left:12px;bottom:12px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 13px var(--body);opacity:0;transition:opacity .3s;cursor:pointer}
 .back.on{opacity:.9}
 </style>
@@ -143,16 +149,28 @@ function startTV(M){const C=M.C,out=new Set(C.out||[]);
     return`<div class="lane"><div class="lh">Lane ${L}</div><div class="lg">Group ${g} · then Lane ${ln[1]}</div><ol>${list.map(({b},k)=>
       `<li><span class="p">${k+1}</span><span class="nm">${esc(b[0])}<span class="tm">${esc(b[1])}${b[2]==null?'':` · <b class="av">${Number(b[2]).toFixed(1)}</b>`}</span></span></li>`).join('')}</ol></div>`}).join('');
   return`<div class="stitle">Starting lanes · String 1 <small>name · team · average</small></div><div class="lanes">${cols}</div>`}
+// High-string ties: work backwards from the 10th box. The higher 10th box wins; if level, the 9th, and so on.
+function hsBoxes(r){let prev=0;return(r.boxes||[]).map(x=>{const m=String(x||'').match(/(\d+)$/);if(!m)return 0;const v=+m[1]-prev;prev=+m[1];return v})}
+function hsWinners(on){if(!on.length)return{top:null,who:[],tb:''};const top=Math.max(...on.map(r=>r.total));let who=on.filter(r=>r.total===top),tb='';
+  if(who.length>1){const B=who.map(hsBoxes);for(let k=9;k>=0&&who.length>1;k--){const best=Math.max(...who.map((r,i)=>B[i][k]||0));
+    const keep=who.map((r,i)=>(B[i][k]||0)===best);if(keep.some(x=>!x)){tb=`tie broken on box ${k+1}`;const nb=[];who=who.filter((r,i)=>{if(keep[i])nb.push(B[i]);return keep[i]});B.length=0;nb.forEach(x=>B.push(x))}}}
+  return{top,who,tb}}
+// After the final is presented: the high single string on each lane pair ($25 shop credit each, ties split).
+function hsHTML(M){if(M.thru<3||D.hold)return'';const C=M.C,amt=C.highString||25;
+  const cards=[1,3,5].map(L=>{const on=D.rows.filter(r=>!r.wd&&r.s>=1&&r.s<=3&&C.lanes[r.g]&&Math.min(...C.lanes[r.g][r.s-1])===L);
+    if(!on.length)return'';const h=hsWinners(on),who=h.who.map(r=>esc(r.name));
+    return`<div class="c"><small>Lanes ${L}–${L+1}</small>${who.join(' &amp; ')}<b>${h.top}</b></div>`}).join('');
+  return`<div class="hs"><div class="t">High string · $${amt} each</div>${cards}</div>`}
 function boardTV(M){return`<div class="cols"><div class="pane"><div class="stitle">Gross · total pins <small>$${M.C.gross.join(' · $')} · 1st goes on the trophy</small></div>${lbHead('g')}<div class="scr"><div class="scri">${lbRows(M.gross,'g',M)}</div></div></div>
     <div class="pane"><div class="stitle">Net · pins over average <small>$${M.C.net.join(' · $')} · dimmed = in the gross top 3</small></div>${lbHead('n')}<div class="scr"><div class="scri">${lbRows(M.net,'n',M)}</div></div></div></div>`}
 let phase='board',grpIdx=0,scrollT=null;
 function render(){if(!D)return;const M=model(),tv=$('tv');document.body.classList.toggle('mob',mob());clearTimeout(scrollT);
   if(!M.gross.length){tv.innerHTML=head(M)+`<div class="stage">${startTV(M)}</div><div class="foot"><span>Bowling order runs top to bottom · each lane pair’s top seed bowls last · switch lanes after box 5</span><span>Scores appear here after each string</span></div>`;return}
-  const pr=`Gross prizes $${M.C.gross.join(' / $')} · Net prizes $${M.C.net.join(' / $')} · a gross prize winner can’t also win net`+(M.wd.length?` · Withdrew: ${M.wd.join(', ')}`:'');
+  const pr=`Gross prizes $${M.C.gross.join(' / $')} · Net prizes $${M.C.net.join(' / $')} · a gross prize winner can’t also win net · High string on each lane pair $${M.C.highString||25}`+(M.wd.length?` · Withdrew: ${M.wd.join(', ')}`:'');
   if(mob()){tv.innerHTML=head(M)+`<div class="stage"><div class="stitle">Gross · total pins</div>${lbTable(M.gross,'g',M)}
-    <div class="stitle">Net · pins over average <small>top 3 gross not eligible</small></div>${lbTable(M.net,'n',M)}</div><div class="foot"><span>${esc(pr)}</span><span>${esc(D.updated)}</span></div>`;return}
+    <div class="stitle">Net · pins over average <small>top 3 gross not eligible</small></div>${lbTable(M.net,'n',M)}${hsHTML(M)}</div><div class="foot"><span>${esc(pr)}</span><span>${esc(D.updated)}</span></div>`;return}
   // TV: the two leaderboards side by side, nothing else.
-  tv.innerHTML=head(M)+`<div class="stage">${boardTV(M)}</div><div class="foot"><span>${esc(pr)}</span><span>Updated ${esc(D.updated)}</span></div>`;
+  tv.innerHTML=head(M)+`<div class="stage">${hsHTML(M)}${boardTV(M)}</div><div class="foot"><span>${esc(pr)}</span><span>Updated ${esc(D.updated)}</span></div>`;
   scrollBoard(M)}
 // Both leaderboards scroll together: hold 5 seconds at the top, step down a row at a time through the field,
 // hold 5 seconds at the bottom, then jump back to the top and go again.
