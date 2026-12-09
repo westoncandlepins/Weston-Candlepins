@@ -84,8 +84,11 @@ const mob=()=>innerWidth<760||innerHeight>innerWidth*1.1;
 
 function model(){
   const C=D.cfg,by={};
-  Object.keys(C.groups).forEach(g=>C.groups[g].forEach((b,i)=>{by[b[0]]={name:b[0],team:b[1],avg:b[2],g,pos:i+1,s:[null,null,null],boxes:[null,null,null]}}));
-  D.rows.forEach(r=>{const b=by[r.name];if(b&&r.s>=1&&r.s<=3){b.s[r.s-1]=r.total;b.boxes[r.s-1]=r.boxes}});
+  Object.keys(C.groups).forEach(g=>C.groups[g].forEach((b,i)=>{if(b[0])by[b[0]]={name:b[0],team:b[1],avg:b[2],g,pos:i+1,s:[null,null,null],boxes:[null,null,null]}}));
+  // Open spots: whoever was written in comes from the saved rows (name, team, average as written on the sheet).
+  D.rows.forEach(r=>{if(!by[r.name])by[r.name]={name:r.name,team:r.team,avg:r.avg,g:r.g,pos:r.pos,s:[null,null,null],boxes:[null,null,null]}});
+  // A blank column (WD) means he did not bowl that string and withdrew: he comes off the leaderboard.
+  D.rows.forEach(r=>{const b=by[r.name];if(b&&r.s>=1&&r.s<=3){if(r.wd){b.wd=true;return}b.s[r.s-1]=r.total;b.boxes[r.s-1]=r.boxes}});
   // Lane-pair columns: a bowler bowls each pair once, so each string lands under the pair it was bowled on.
   Object.values(by).forEach(b=>{b.lp=[null,null,null];b.s.forEach((x,k)=>{if(x==null)return;const ln=C.lanes[b.g][k];b.lp[(Math.min(ln[0],ln[1])-1)/2]=x})});
   const all=Object.values(by);
@@ -94,12 +97,12 @@ function model(){
   const anyS=[1,2,3].filter(s=>D.rows.some(r=>r.s===s));
   const rank=(list,key)=>{const s=list.slice().sort((a,b)=>b[key]-a[key]||a.name.localeCompare(b.name));
     s.forEach((b,i)=>{const t=s.findIndex(x=>x[key]===b[key]);const tie=s.filter(x=>x[key]===b[key]).length>1;b[key+'Rk']=(tie?'T':'')+(t+1);b[key+'Pos']=t+1});return s};
-  const live=all.filter(b=>b.n>0);
+  const live=all.filter(b=>b.n>0&&!b.wd);const wd=all.filter(b=>b.wd).map(b=>b.name);
   const gross=rank(live,'tot'),net=rank(live,'net');
   const grossPrize=new Set(gross.filter(b=>b.totPos<=3).map(b=>b.name));
   const latest=anyS.length?Math.max(...anyS):0;
   const groupsLatest=Object.keys(C.groups).filter(g=>D.rows.some(r=>r.s===latest&&r.g===g));
-  return{C,by,gross,net,grossPrize,thru,latest,groupsLatest};
+  return{C,by,gross,net,grossPrize,thru,latest,groupsLatest,wd};
 }
 function head(M){const C=M.C;
   const st=M.thru>=3?'Final':M.latest?`String ${M.latest} in progress`:'Starting soon';
@@ -116,7 +119,8 @@ function split(list){const h=Math.ceil(list.length/2);return[list.slice(0,h),lis
 function boxHTML(x,k){if(!x)return`<div class="bx${k===5?' sw':''}"></div>`;const m=x.match(/^([SX\/]?)(\d+)$/)||['','',''];
   const cls=m[1]==='/'?'sp':m[1]==='S'?'st':'';return`<div class="bx ${cls}${k===5?' sw':''}"><i>${m[1]==='X'?'X':''}</i>${m[2]}</div>`}
 function groupHTML(g,s,M){const C=M.C,ln=C.lanes[g][s-1];
-  const rows=C.groups[g].map(b0=>{const b=M.by[b0[0]],bx=b.boxes[s-1]||[];return`<div class="n">${esc(b.name)}<small>${esc(b.team)} · avg ${b.avg}</small></div>${
+  const slot=Object.values(M.by).filter(b=>b.g===g).sort((a,b)=>a.pos-b.pos);
+  const rows=slot.map(b=>{const bx=b.boxes[s-1]||[];if(b.wd&&b.s[s-1]==null)return`<div class="n">${esc(b.name)}<small>WD · withdrew</small></div>${Array.from({length:10},(_,k)=>boxHTML('',k)).join('')}<div class="gt">WD</div>`;return`<div class="n">${esc(b.name)}<small>${esc(b.team)} · avg ${b.avg}</small></div>${
     Array.from({length:10},(_,k)=>boxHTML(bx[k],k)).join('')}<div class="gt">${b.s[s-1]==null?'':b.s[s-1]}</div>`}).join('');
   return`<div class="stitle">Group ${g} · String ${s} <small>Lanes ${ln[0]} → ${ln[1]}</small></div>
     <div class="grp"><div class="h"></div>${Array.from({length:10},(_,k)=>`<div class="h">${k+1}</div>`).join('')}<div class="h">TOTAL</div>${rows}</div>`}
@@ -125,7 +129,7 @@ function boardTV(M){return`<div class="cols"><div class="pane"><div class="stitl
 let phase='board',grpIdx=0,scrollT=null;
 function render(){if(!D)return;const M=model(),tv=$('tv');document.body.classList.toggle('mob',mob());clearTimeout(scrollT);
   if(!M.gross.length){tv.innerHTML=head(M)+`<div class="empty"><div><b>Bowling Championship</b>Scores appear here after each string.</div></div>`;return}
-  const pr=`Gross prizes $${M.C.gross.join(' / $')} · Net prizes $${M.C.net.join(' / $')} · a gross prize winner can’t also win net`;
+  const pr=`Gross prizes $${M.C.gross.join(' / $')} · Net prizes $${M.C.net.join(' / $')} · a gross prize winner can’t also win net`+(M.wd.length?` · Withdrew: ${M.wd.join(', ')}`:'');
   if(mob()){tv.innerHTML=head(M)+`<div class="stage"><div class="stitle">Gross · total pins</div>${lbTable(M.gross,'g',M)}
     <div class="stitle">Net · pins over average <small>top 3 gross not eligible</small></div>${lbTable(M.net,'n',M)}
     ${M.groupsLatest.map(g=>groupHTML(g,M.latest,M)).join('')}</div><div class="foot"><span>${esc(pr)}</span><span>${esc(D.updated)}</span></div>`;return}
