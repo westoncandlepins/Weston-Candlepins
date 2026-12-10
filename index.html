@@ -2092,7 +2092,7 @@ function ccStrings(){if(CC._s)return CC._s;const G=CC.games||[],opp={};
   const ln=(g,k)=>{const p=String(g[3]).split(',').map(x=>x.trim());return p.length>1?(p[k]||''):g[3]};
   const key=(g,k)=>g[0]+'|'+g[2]+'|'+ln(g,k)+(g[0]>=9?'|'+k:'');const at={};
   G.forEach(g=>[6,7,8].forEach((i,k)=>{if(g[i]>0)(at[key(g,k)]=at[key(g,k)]||new Set()).add(g[1])}));
-  const out=[];G.forEach(g=>[6,7,8].forEach((i,k)=>{if(!(g[i]>0))return;const o=[...at[key(g,k)]].find(t=>t!==g[1])||'';
+  const out=[];G.forEach(g=>[6,7,8].forEach((i,k)=>{if(!(g[i]>0))return;const o=g[0]>=10?'':[...at[key(g,k)]].find(t=>t!==g[1])||'';  // week 10 = Bowling Championship (individual): no opponent
     out.push({w:g[0],team:g[1],night:g[2],lanes:ln(g,k),name:g[4],avg:g[5],score:g[i],str:k+1,opp:o})}));
   return CC._s=out}
 const pmF=(v,d=1)=>v==null||!isFinite(v)?'—':`<span class="${v>0.05?'up':v<-0.05?'dn':''}">${v>0?'+':v<0?'−':''}${Math.abs(v).toFixed(d)}</span>`;
@@ -2112,7 +2112,7 @@ function ccLanes(t){const all=ccStrings(),mine=all.filter(x=>x.team===t);if(!min
 function ccWeeks(t){const mine=ccStrings().filter(x=>x.team===t);if(!mine.length)return'<p class="empty">No approved scores for this team yet.</p>';
   const W=[...new Set(mine.map(x=>x.w))].sort((a,b)=>a-b),info={};W.forEach(w=>{const m=mine.find(x=>x.w===w);info[w]=m});
   const names=[...new Set(mine.map(x=>x.name))].sort();
-  const wkLbl=w=>w>=9?'Championship':`Wk ${w}`,sub=w=>w>=9?'Roll-in &amp; roll-offs':`${info[w].opp?'vs '+esc(info[w].opp):''}<br>${esc(info[w].lanes)}`;
+  const wkLbl=w=>w>=10?'Bowling Champ.':w>=9?'Championship':`Wk ${w}`,sub=w=>w>=10?'Thomson Trophy':w>=9?'Roll-in &amp; roll-offs':`${info[w].opp?'vs '+esc(info[w].opp):''}<br>${esc(info[w].lanes)}`;
   const head=['Bowler'].concat(W.map(w=>`${wkLbl(w)}<small style="display:block;font-weight:600;text-transform:none;letter-spacing:0">${sub(w)}</small>`),['Season']);
   const rows=names.map(n=>{const m=mine.filter(x=>x.name===n);return tr(esc(n),W.map(w=>{const a=agg(m.filter(x=>x.w===w));return a.n?`${a.pins}<small>${a.n} str · ${pmF(a.pm)}</small>`:''}).concat((()=>{const a=agg(m);return`${a.avg.toFixed(1)}<small>${a.n} str · ${pmF(a.pm)}</small>`})()))});
   const tot=W.map(w=>{const a=agg(mine.filter(x=>x.w===w));return`${a.pins}<small>${pmF(a.pm*a.n,0)} vs avgs</small>`});const A=agg(mine);
@@ -2121,7 +2121,7 @@ function ccWeeks(t){const mine=ccStrings().filter(x=>x.team===t);if(!mine.length
 function ccOpp(t){const all=ccStrings(),mine=all.filter(x=>x.team===t);if(!mine.length)return'<p class="empty">No approved scores for this team yet.</p>';
   const O=[...new Set(mine.map(x=>x.opp))].filter(Boolean).sort();
   const rows=O.map(o=>{const us=agg(mine.filter(x=>x.opp===o)),them=agg(all.filter(x=>x.team===o&&x.opp===t)),themElse=agg(all.filter(x=>x.team===o&&x.opp!==t));
-    const wk=[...new Set(mine.filter(x=>x.opp===o).map(x=>x.w))].sort((a,b)=>a-b).map(w=>w>=9?'Championship':w).join(', ');
+    const wk=[...new Set(mine.filter(x=>x.opp===o).map(x=>x.w))].sort((a,b)=>a-b).map(w=>w>=10?'Bowling Champ.':w>=9?'Championship':w).join(', ');
     return tr(esc(o),[wk,pmF(us.pm),pmF(them.pm),pmF(themElse.pm),pmF(them.pm!=null&&themElse.pm!=null?them.pm-themElse.pm:null)])});
   return`<h3 class="cch">Against each opponent</h3>`+tbl(['Opponent','Weeks','Us +/−','Them +/− vs us','Them +/− vs others','Difference'],rows)+
     `<p class="ccnote">All figures are pins per bowler per string above or below average. “Difference” shows how much better (+) or worse (−) the opponent bowled against ${esc(t)} than against everyone else.</p>`}
@@ -2132,15 +2132,49 @@ $('ccTeam').onchange=()=>{try{localStorage.setItem(ccTeamKey,$('ccTeam').value)}
 let RC=null,rcWeek=null;const rcOpen={};
 let rcText='',rcBusy=false;
 function loadRecap(fresh){if(typeof google==='undefined'||rcBusy)return;
-  if(!RC&&!fresh){const k=kept('recap');if(k&&k.weeks){RC=k;rcText=JSON.stringify(k);rcWeek=rcWeek||(CH_RECAP.on?'ch':RC.latest);if(view==='recap')renderRecap()}}
+  if(!RC&&!fresh){const k=kept('recap');if(k&&k.weeks){RC=k;rcText=JSON.stringify(k);rcWeek=rcWeek||(IND_RECAP.on?'ind':CH_RECAP.on?'ch':RC.latest);if(view==='recap')renderRecap()}}
   const quiet=!!RC&&!fresh;
   if(!quiet){$('recapLoading').hidden=false;$('recapLoading').textContent=fresh?'Refreshing…':'Loading the weekly recap…'}
   rcBusy=true;
   google.script.run.withSuccessHandler(t=>{rcBusy=false;keep('recap',t);if(t===rcText&&!fresh)return;
       const was=RC&&RC.latest;rcText=t;RC=JSON.parse(t);
-      if(!rcWeek||(rcWeek==='ch'&&!CH_RECAP.on))rcWeek=CH_RECAP.on?'ch':RC.latest;else if(rcWeek!=='ch'&&(!RC.weeks[rcWeek]||rcWeek===was))rcWeek=RC.latest;if(view==='recap'||fresh)renderRecap()})
+      if(!rcWeek||(rcWeek==='ch'&&!CH_RECAP.on)||(rcWeek==='ind'&&!IND_RECAP.on))rcWeek=IND_RECAP.on?'ind':CH_RECAP.on?'ch':RC.latest;else if(rcWeek!=='ch'&&rcWeek!=='ind'&&(!RC.weeks[rcWeek]||rcWeek===was))rcWeek=RC.latest;if(view==='recap'||fresh)renderRecap()})
     .withFailureHandler(e=>{rcBusy=false;if(quiet)return;$('recapLoading').textContent='Couldn’t load the recap: '+(e&&e.message||e)}).getRecap(!!fresh)}
 /* ----- Weekly Recap: the Team Championship, written from the saved Championship Night strings (as presented) ----- */
+// Bowling Championship (Harry P. Thomson Trophy) recap, written from the Week 10 export (Coughlin S1 83 and Lyng S1 box 9 corrected).
+const IND_RECAP={on:true,date:'Wednesday, December 9',
+  headline:'Andrew Bail wins the Harry P. Thomson Trophy',
+  dek:'Bail’s 319, capped by a 116 in the final string, beat Kyle Cox (306) and Craig Smith (305). Pat Miller took the net title at 21.5 pins over average.',
+  lede:'Twenty-seven of the league’s best bowled three strings each, rotating through all six lanes, for the club’s individual championship. The field averaged 89.3, with 88 spares, 21 strikes and twelve strings of 100 or better.',
+  story:[
+    {h:'How it was won: Gross',p:[
+      ['String 1','Bail took the lead at box 7 behind a strike in box 3 and spares in 5 and 7, and was 6 up on Cox (98–92) going to the 10th. Cox’s 16-pin strike in box 10 tied him at 108.'],
+      ['String 2','Seth Bancroft opened with spares of 11 and 17 plus a ten-box and led the field through box 4. Bail and Cox traded the lead from there; Cox was only 2 up (185–183) after box 8. He then went spare, spare, strike (12, 20, 18), 50 pins in three boxes, for a 115 and a 20-pin lead, 223 to Bail’s 203. Craig Smith sat 199.'],
+      ['String 3','Cox was still 17 clear of Smith and 20 clear of Bail after box 5. Smith’s spares in boxes 2 and 6 had him ahead of Bail through box 6. Bail’s 20-pin strike in box 6 and 14-pin spare in box 7 cut the gap to 2, while Cox went 6 and 9. With two boxes left it was Cox 291, Bail 290, Smith 289. Box 9 flipped it (Bail 9, Smith 8, Cox 5), and Bail’s 20-pin strike in the 10th sealed 319. Cox’s ten-box gave him 306; Smith finished one pin back at 305.'],
+      ['The swing','Bail’s last five boxes went strike, spare, ten, 9, strike for 73 pins; Cox had 40 over the same stretch.'],
+      ['Behind them','Bancroft’s 18-pin strike in box 9 of String 3 locked up fourth at 293. Keith Cooper (90, 100, 99) and Mark Dacey (84, 99, 103) improved every string, and Rick Berardino strung three ten-boxes in a row in String 2.']]},
+    {h:'How it was won: Net',p:[
+      ['Strings 1 and 2','Bryan Schmid’s strike in box 8 put him in front, and his 104 (20 over his average) opened a 10-pin cushion. He peaked at +26.7 early in String 2, and even after a 78 still led at +14.4 going into String 3. Pat Miller started 5.5 under after an 80 but climbed into the top five with a 99.'],
+      ['String 3','Chip Hinkley’s back-to-back strikes of 22 and 18 in boxes 3 and 4 put him on top at +24.2. A 3 and a 7 in boxes 7 and 8 let Miller through; Miller’s 20-pin spare in box 5 and 16-pin strike in box 6 had carried him from +13 to +21, and he held it to win at +21.5. Hinkley recovered for second at +18.2.'],
+      ['The finish','Mark Dacey was dead even with his average after box 8 of String 3 and outside the top ten. Spares of 19 and 16 in his last two boxes lifted him to +17.2 and third. John Batter, third going into the 10th, closed with an 8 and finished +17.1, a tenth of a pin short. Schmid, who led for 13 straight boxes, finished tenth.']]},
+    {h:'Results',p:[
+      ['Gross','1st Andrew Bail 319 (108, 95, 116) · 2nd Kyle Cox 306 (108, 115, 83) · 3rd Craig Smith 305 (102, 97, 106).'],
+      ['Net (pins over average)','1st Pat Miller +21.5 (80, 99, 99) · 2nd Chip Hinkley +18.2 (93, 82, 103) · 3rd Mark Dacey +17.2 (84, 99, 103).'],
+      ['High string by lane pair','Lanes 1 & 2: Kyle Cox 115 · Lanes 3 & 4: Bryan Schmid 104 · Lanes 5 & 6: Andrew Bail 116.']]},
+    {h:'Standout performances',p:[
+      ['Best night against average','Craig Smith, 101.7 per string, 10.4 over his 91.3 average. Bail was 9.2 over and Cox 7.8 over.'],
+      ['Marks','Bail, Smith and Rick Berardino led with six spares each, and Bail and Chip Hinkley had three strikes apiece. Hinkley’s 22-pin strike box was the biggest single box of the night.'],
+      ['The lanes','Lane 1 played best, at 91.7 pins per string, and Lane 4 played toughest, at 86.4.']]},
+    {h:'Century Club',p:[
+      ['','Twelve strings of 100 or better:'],
+      ['Andrew Bail','116 (String 3) · 108 (String 1)'],['Kyle Cox','115 (String 2) · 108 (String 1)'],['Craig Smith','106 (String 3) · 102 (String 1)'],
+      ['Bryan Schmid','104 (String 1)'],['Mark Dacey','103 (String 3)'],['Chip Hinkley','103 (String 3)'],['Greg Lyng','102 (String 1)'],
+      ['Seth Bancroft','101 (String 1)'],['Keith Cooper','100 (String 2)']]}]};
+function indRecapHTML(){const R=IND_RECAP;
+  let s=`<article class="story"><div class="kicker">Bowling Championship · Final</div><h2>${esc(R.headline)}</h2><p class="dek">${esc(R.dek)}</p>`+
+    `<div class="meta">${esc(R.date)} · Harry P. Thomson Trophy · WGC Men's Candlepin</div><p><span class="dl">WESTON, Mass. —</span> ${esc(R.lede)}</p>`;
+  R.story.forEach(sec=>{s+=`<h3>${esc(sec.h)}</h3>`+sec.p.map(([b,t])=>`<p>${b?`<b class="mh">${esc(b)}.</b> `:''}${esc(t)}</p>`).join('')});
+  return s+`</article>`}
 const CH_RECAP={on:true,date:'Thursday, December 3',
   // Roll-in tiebreak: one extra box per bowler, team total vs team total.
   tiebreak:{Cobb:{over:'Lucas',w:46,l:45}},
@@ -2203,8 +2237,9 @@ function chRecapHTML(){
 function renderRecap(){if(!RC)return;$('recapLoading').hidden=true;
   const pend=RC.pending?`<p class="note" style="margin:10px 0 0">Week ${RC.pending.week} recap will post once all ${RC.pending.total} teams' scores are in (${RC.pending.entered} of ${RC.pending.total} so far).</p>`:'';
   if(!RC.latest){$('recapBody').innerHTML=pend||'<p class="empty">No scores have been entered yet this season.</p>';return}
-  const pick=`<div class="wkpick" role="tablist">${CH_RECAP.on?`<button data-rw="ch" class="${rcWeek==='ch'?'on':''}" role="tab" aria-selected="${rcWeek==='ch'}">Team Championship</button>`:''}${RC.list.slice().reverse().map(w=>`<button data-rw="${w}" class="${w===rcWeek?'on':''}" role="tab" aria-selected="${w===rcWeek}">Week ${w}</button>`).join('')}</div>`;
-  if(rcWeek==='ch'){$('recapBody').innerHTML=pick+chRecapHTML();$('recapBody').querySelectorAll('[data-rw]').forEach(b=>b.onclick=()=>{rcWeek=b.dataset.rw==='ch'?'ch':+b.dataset.rw;renderRecap();window.scrollTo(0,0)});return}
+  const pick=`<div class="wkpick" role="tablist">${IND_RECAP.on?`<button data-rw="ind" class="${rcWeek==='ind'?'on':''}" role="tab" aria-selected="${rcWeek==='ind'}">Bowling Championship</button>`:''}${CH_RECAP.on?`<button data-rw="ch" class="${rcWeek==='ch'?'on':''}" role="tab" aria-selected="${rcWeek==='ch'}">Team Championship</button>`:''}${RC.list.slice().reverse().map(w=>`<button data-rw="${w}" class="${w===rcWeek?'on':''}" role="tab" aria-selected="${w===rcWeek}">Week ${w}</button>`).join('')}</div>`;
+  const rwOf=v=>v==='ch'||v==='ind'?v:+v;
+  if(rcWeek==='ch'||rcWeek==='ind'){$('recapBody').innerHTML=pick+(rcWeek==='ind'?indRecapHTML():chRecapHTML());$('recapBody').querySelectorAll('[data-rw]').forEach(b=>b.onclick=()=>{rcWeek=rwOf(b.dataset.rw);renderRecap();window.scrollTo(0,0)});return}
   const A=RC.weeks[rcWeek];
   const P_=t=>`<p>${esc(t)}</p>`;
   let s=pend+`<article class="story"><div class="kicker">Week ${A.week} recap${A.week===RC.latest?' · Latest':''}</div><h2>${esc(A.headline)}</h2>`+
@@ -2219,7 +2254,7 @@ function renderRecap(){if(!RC)return;$('recapLoading').hidden=true;
   if(A.ahead.length)s+=`<h3>Week ${A.nextWeek} matchups</h3><ul class="ahead">${A.ahead.map(d=>`<li class="nt">${esc(d.title)}</li>`+d.lines.map(l=>`<li>${esc(l)}</li>`).join('')).join('')}</ul>`;
   s+=`</article>`;
   $('recapBody').innerHTML=pick+s+`<div class="upd"><span>Written from the master file · ${esc(RC.updated)}</span><button class="ghost" data-rrefresh="1">Refresh</button></div>`;
-  $('recapBody').querySelectorAll('[data-rw]').forEach(b=>b.onclick=()=>{rcWeek=b.dataset.rw==='ch'?'ch':+b.dataset.rw;renderRecap();window.scrollTo(0,0)});
+  $('recapBody').querySelectorAll('[data-rw]').forEach(b=>b.onclick=()=>{rcWeek=rwOf(b.dataset.rw);renderRecap();window.scrollTo(0,0)});
   $('recapBody').querySelector('[data-rrefresh]').onclick=()=>loadRecap(true)}
 
 function renderAll(){if(!M)return;renderLineup();renderScore();renderResults();renderSend();renderPick()}
